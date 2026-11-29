@@ -24,11 +24,15 @@ class PlayerPickerScreen extends StatefulWidget {
     this.mode = PlayerPickerMode.similar,
     this.title = 'Pilih Pemain',
     this.subtitle = 'Pilih satu pemain dari database',
+    this.initialQuery = '',
   });
 
   final PlayerPickerMode mode;
   final String title;
   final String subtitle;
+
+  /// Kata kunci awal yang langsung mengisi kotak pencarian.
+  final String initialQuery;
 
   @override
   State<PlayerPickerScreen> createState() => _PlayerPickerScreenState();
@@ -41,6 +45,8 @@ class _PlayerPickerScreenState extends State<PlayerPickerScreen> {
   @override
   void initState() {
     super.initState();
+    _query = widget.initialQuery;
+    _searchController.text = widget.initialQuery;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final provider = context.read<PlayerProvider>();
       if (provider.players.isEmpty) provider.loadPlayers();

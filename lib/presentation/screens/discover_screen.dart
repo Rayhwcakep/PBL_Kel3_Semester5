@@ -21,6 +21,7 @@ import '../widgets/chips.dart';
 import '../widgets/empty_state_view.dart';
 import '../widgets/feature_slider.dart';
 import '../widgets/loading_view.dart';
+import '../widgets/mode_toggle.dart';
 import '../widgets/pill_button.dart';
 import '../widgets/player_cards.dart';
 import '../widgets/player_avatar.dart';
@@ -31,15 +32,25 @@ import 'find_by_tactic_screen.dart';
 import 'player_detail_screen.dart';
 import 'player_picker_screen.dart';
 
-/// Halaman Discover — "Find Similar Player" memakai vektor fitur KNN.
+/// Halaman pencarian pemain: mode "Similar Player" (KNN) dan "By Tactic".
+///
+/// Kedua mode berada di layar yang sama; sakelar di atas hanya mengganti isi.
 class DiscoverScreen extends StatefulWidget {
-  const DiscoverScreen({super.key, this.initialBase, this.embedded = true});
+  const DiscoverScreen({
+    super.key,
+    this.initialBase,
+    this.embedded = true,
+    this.initialMode = PlayerSearchMode.similar,
+  });
 
   /// Pemain acuan awal bila layar ini dibuka sebagai halaman penuh.
   final Player? initialBase;
 
   /// True bila tampil sebagai tab (tanpa AppBar back).
   final bool embedded;
+
+  /// Mode yang aktif saat layar pertama kali dibuka.
+  final PlayerSearchMode initialMode;
 
   @override
   State<DiscoverScreen> createState() => _DiscoverScreenState();
@@ -57,6 +68,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   int _filterRequestId = 0;
   final _searchController = TextEditingController();
   Timer? _searchDebounce;
+  late PlayerSearchMode _mode = widget.initialMode;
 
   @override
   void initState() {
@@ -154,229 +166,283 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                 onPressed: () => Navigator.of(context).pop(),
               ),
             ),
-      body: SafeArea(
-        top: widget.embedded,
-        bottom: false,
-        child: ListView(
-          padding: EdgeInsets.only(
-            top: widget.embedded ? AppSpacing.md : AppSpacing.sm,
-            bottom: widget.embedded ? AppSpacing.navClearance : AppSpacing.lg,
-          ),
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.margin,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      body: _mode == PlayerSearchMode.tactic
+          ? _buildTacticBody(context)
+          : SafeArea(
+              top: widget.embedded,
+              bottom: false,
+              child: ListView(
+                padding: EdgeInsets.only(
+                  top: widget.embedded ? AppSpacing.md : AppSpacing.sm,
+                  bottom: widget.embedded
+                      ? AppSpacing.navClearance
+                      : AppSpacing.lg,
+                ),
                 children: [
-                  ScreenHeader(
-                    title: 'Find Similar',
-                    actions: [
-                      MetricBadge(
-                        label: 'AI Matcher',
-                        icon: Icons.hub_outlined,
-                        background: AppColors.secondaryContainer,
-                        foreground: AppColors.sage,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.margin,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ScreenHeader(
+                          title: 'Find Similar',
+                          actions: [
+                            MetricBadge(
+                              label: 'AI Matcher',
+                              icon: Icons.hub_outlined,
+                              background: AppColors.secondaryContainer,
+                              foreground: AppColors.sage,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        PlayerSearchModeToggle(
+                          mode: _mode,
+                          onChanged: _onModeChanged,
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        _BaseSelector(
+                          base: base,
+                          onTap: () => _pickBase(context),
+                          onClear: () {
+                            scouting.clearBasePlayer();
+                            scouting.resetForm();
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (base != null) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.margin,
                       ),
-                    ],
+                      child: _AnchorCard(player: base),
+                    ),
+                  ],
+                  const SizedBox(height: AppSpacing.md),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.margin,
+                    ),
+                    child: SearchPill(
+                      controller: _searchController,
+                      hint: 'Cari nama atau klub...',
+                      onChanged: _onSearchChanged,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.margin,
+                    ),
+                    child: _FilterRow(
+                      filter: _browseFilter,
+                      leagues: players.leagues,
+                      onMaxAge: (value) {
+                        scouting.setMaxAge(value);
+                        _updateFilter(
+                          (current) => current.copyWith(
+                            maxAge: value,
+                            clearMaxAge: value == null,
+                          ),
+                        );
+                      },
+                      onMaxValue: (value) {
+                        scouting.setMaxValue(value);
+                        _updateFilter(
+                          (current) => current.copyWith(
+                            maxValueEur: value == null ? null : value * 1e6,
+                            clearMaxValue: value == null,
+                          ),
+                        );
+                      },
+                      onLeague: (value) {
+                        scouting.setLeague(value);
+                        _updateFilter(
+                          (current) => current.copyWith(
+                            league: value,
+                            clearLeague: value == null,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.margin,
+                      AppSpacing.sm,
+                      AppSpacing.margin,
+                      0,
+                    ),
+                    child: _BrowseSummary(
+                      filter: _browseFilter,
+                      isLoading: _isFiltering,
+                      error: _filterError,
+                      count: _browseCount ?? players.players.length,
+                      onRetry: _runBrowseQuery,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  const _ModeToggle(),
-                  const SizedBox(height: AppSpacing.md),
-                  _BaseSelector(
-                    base: base,
-                    onTap: () => _pickBase(context),
-                    onClear: () {
-                      scouting.clearBasePlayer();
-                      scouting.resetForm();
-                    },
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.margin,
+                    ),
+                    child: _SortRow(
+                      current: scouting.criteria.sortBy,
+                      onChanged: scouting.setSortBy,
+                    ),
                   ),
+                  if (base != null) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.margin,
+                      ),
+                      child: _CriteriaTuner(
+                        key: ValueKey(base.id),
+                        player: base,
+                        catalog: features.catalog,
+                        isLoading: features.isLoading,
+                        error: features.error,
+                        onRetry: features.load,
+                        onApply: (sliders) => _applySliders(context, sliders),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: AppSpacing.md),
+                  if (scouting.isLoading)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
+                      child: LoadingView(message: 'Menghitung kemiripan...'),
+                    )
+                  else if (results.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.margin,
+                        vertical: AppSpacing.lg,
+                      ),
+                      child: EmptyStateView(
+                        title: base == null
+                            ? 'Pilih pemain acuan'
+                            : 'Tidak ada pemain mirip',
+                        message: base == null
+                            ? 'Pilih satu pemain untuk dijadikan acuan pencarian.'
+                            : 'Longgarkan filter umur, nilai, atau liga lalu coba lagi.',
+                        icon: base == null
+                            ? Icons.person_search_rounded
+                            : Icons.search_off_rounded,
+                        actionLabel: base == null ? 'Pilih Pemain' : null,
+                        onAction: base == null
+                            ? () => _pickBase(context)
+                            : null,
+                      ),
+                    )
+                  else ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.margin,
+                      ),
+                      child: SectionHeader(
+                        title: '${results.length} Similar Players',
+                        trailing: MetricBadge(
+                          label: 'KNN Vector',
+                          icon: Icons.auto_graph,
+                          background: AppColors.surfaceContainer,
+                          foreground: AppColors.sage,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.margin,
+                      ),
+                      child: Column(
+                        children: [
+                          for (final result in results) ...[
+                            PlayerResultTile(
+                              player: result.player,
+                              rank: result.rank,
+                              similarity: result.similarity,
+                              why: result.why,
+                              isShortlisted: shortlist.contains(
+                                result.player.id,
+                              ),
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => PlayerDetailScreen(
+                                    player: result.player,
+                                    result: result,
+                                  ),
+                                ),
+                              ),
+                              onShortlist: () =>
+                                  shortlist.toggle(result.player),
+                              onCompare: () =>
+                                  _addToCompare(context, result.player),
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                          ],
+                        ],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.margin,
+                      ),
+                      child: Text(
+                        'Dinormalisasi pada bobot radar per 90 menit.',
+                        style: AppTypography.bodySm(color: AppColors.sageSoft),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
-            if (base != null) ...[
-              const SizedBox(height: AppSpacing.md),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.margin,
-                ),
-                child: _AnchorCard(player: base),
-              ),
-            ],
-            const SizedBox(height: AppSpacing.md),
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.margin,
-              ),
-              child: SearchPill(
-                controller: _searchController,
-                hint: 'Cari nama atau klub...',
-                onChanged: _onSearchChanged,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.margin,
-              ),
-              child: _FilterRow(
-                filter: _browseFilter,
-                leagues: players.leagues,
-                onMaxAge: (value) {
-                  scouting.setMaxAge(value);
-                  _updateFilter(
-                    (current) => current.copyWith(
-                      maxAge: value,
-                      clearMaxAge: value == null,
-                    ),
-                  );
-                },
-                onMaxValue: (value) {
-                  scouting.setMaxValue(value);
-                  _updateFilter(
-                    (current) => current.copyWith(
-                      maxValueEur: value == null ? null : value * 1e6,
-                      clearMaxValue: value == null,
-                    ),
-                  );
-                },
-                onLeague: (value) {
-                  scouting.setLeague(value);
-                  _updateFilter(
-                    (current) => current.copyWith(
-                      league: value,
-                      clearLeague: value == null,
-                    ),
-                  );
-                },
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.margin,
-                AppSpacing.sm,
-                AppSpacing.margin,
-                0,
-              ),
-              child: _BrowseSummary(
-                filter: _browseFilter,
-                isLoading: _isFiltering,
-                error: _filterError,
-                count: _browseCount ?? players.players.length,
-                onRetry: _runBrowseQuery,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.margin,
-              ),
-              child: _SortRow(
-                current: scouting.criteria.sortBy,
-                onChanged: scouting.setSortBy,
-              ),
-            ),
-            if (base != null) ...[
-              const SizedBox(height: AppSpacing.md),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.margin,
-                ),
-                child: _CriteriaTuner(
-                  key: ValueKey(base.id),
-                  player: base,
-                  catalog: features.catalog,
-                  isLoading: features.isLoading,
-                  error: features.error,
-                  onRetry: features.load,
-                  onApply: (sliders) => _applySliders(context, sliders),
-                ),
-              ),
-            ],
-            const SizedBox(height: AppSpacing.md),
-            if (scouting.isLoading)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
-                child: LoadingView(message: 'Menghitung kemiripan...'),
-              )
-            else if (results.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.margin,
-                  vertical: AppSpacing.lg,
-                ),
-                child: EmptyStateView(
-                  title: base == null
-                      ? 'Pilih pemain acuan'
-                      : 'Tidak ada pemain mirip',
-                  message: base == null
-                      ? 'Pilih satu pemain untuk dijadikan acuan pencarian.'
-                      : 'Longgarkan filter umur, nilai, atau liga lalu coba lagi.',
-                  icon: base == null
-                      ? Icons.person_search_rounded
-                      : Icons.search_off_rounded,
-                  actionLabel: base == null ? 'Pilih Pemain' : null,
-                  onAction: base == null ? () => _pickBase(context) : null,
-                ),
-              )
-            else ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.margin,
-                ),
-                child: SectionHeader(
-                  title: '${results.length} Similar Players',
-                  trailing: MetricBadge(
-                    label: 'KNN Vector',
-                    icon: Icons.auto_graph,
-                    background: AppColors.surfaceContainer,
-                    foreground: AppColors.sage,
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.margin,
-                ),
-                child: Column(
-                  children: [
-                    for (final result in results) ...[
-                      PlayerResultTile(
-                        player: result.player,
-                        rank: result.rank,
-                        similarity: result.similarity,
-                        why: result.why,
-                        isShortlisted: shortlist.contains(result.player.id),
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => PlayerDetailScreen(
-                              player: result.player,
-                              result: result,
-                            ),
-                          ),
-                        ),
-                        onShortlist: () => shortlist.toggle(result.player),
-                        onCompare: () => _addToCompare(context, result.player),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                    ],
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.margin,
-                ),
-                child: Text(
-                  'Dinormalisasi pada bobot radar per 90 menit.',
-                  style: AppTypography.bodySm(color: AppColors.sageSoft),
-                ),
-              ),
-            ],
-          ],
+    );
+  }
+
+  /// Mengganti mode tanpa membuka halaman baru.
+  void _onModeChanged(PlayerSearchMode mode) {
+    if (mode == _mode) return;
+    setState(() => _mode = mode);
+  }
+
+  /// Isi layar saat mode "By Tactic" aktif.
+  ///
+  /// Form taktik tampil di bawah sakelar mode yang sama, jadi pengguna bisa
+  /// berpindah antara By Tactic dan Similar Player tanpa pindah halaman.
+  Widget _buildTacticBody(BuildContext context) {
+    return SafeArea(
+      top: widget.embedded,
+      bottom: false,
+      child: ListView(
+        padding: EdgeInsets.only(
+          top: widget.embedded ? AppSpacing.md : AppSpacing.sm,
+          bottom: widget.embedded ? AppSpacing.navClearance : AppSpacing.lg,
         ),
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.margin),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const ScreenHeader(title: 'Find by Tactic'),
+                const SizedBox(height: AppSpacing.md),
+                PlayerSearchModeToggle(
+                  mode: PlayerSearchMode.tactic,
+                  onChanged: _onModeChanged,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          FindByTacticScreen(embedded: true, onModeChanged: _onModeChanged),
+        ],
       ),
     );
   }
@@ -412,92 +478,6 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     context.read<CompareProvider>().add(player);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('${player.name} ditambahkan ke Compare')),
-    );
-  }
-}
-
-class _ModeToggle extends StatelessWidget {
-  const _ModeToggle();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceLow,
-        borderRadius: AppRadius.pillBorder,
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _ToggleTab(
-              label: 'By Tactic',
-              icon: Icons.format_shapes,
-              selected: false,
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const FindByTacticScreen()),
-                );
-              },
-            ),
-          ),
-          Expanded(
-            child: _ToggleTab(
-              label: 'Similar Player',
-              icon: Icons.hub_outlined,
-              selected: true,
-              onTap: () {},
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ToggleTab extends StatelessWidget {
-  const _ToggleTab({
-    required this.label,
-    required this.icon,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: selected ? AppColors.lime : Colors.transparent,
-      borderRadius: AppRadius.pillBorder,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: AppRadius.pillBorder,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 11),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                size: 17,
-                color: selected ? AppColors.onAccent : AppColors.sage,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: AppTypography.labelLg(
-                  color: selected ? AppColors.onAccent : AppColors.sage,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
@@ -886,9 +866,9 @@ class _FilterRow extends StatelessWidget {
           _DropdownPill<double>(
             label: filter.maxValueEur == null
                 ? 'Max value'
-                : 'Max: EUR ${(filter.maxValueEur! / 1e6).toStringAsFixed(0)} jt',
+                : 'Max: €${(filter.maxValueEur! / 1e6).toStringAsFixed(0)} jt',
             items: const [40, 60, 80, 120, 200],
-            itemLabel: (value) => '<= EUR ${value.toStringAsFixed(0)} jt',
+            itemLabel: (value) => '≤ €${value.toStringAsFixed(0)} jt',
             onSelected: onMaxValue,
           ),
           const SizedBox(width: AppSpacing.sm),

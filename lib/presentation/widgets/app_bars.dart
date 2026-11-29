@@ -127,12 +127,17 @@ class SearchPill extends StatelessWidget {
     this.controller,
     this.hint = 'Search player, club, or attribute...',
     this.onChanged,
+    this.onSubmitted,
     this.onFilterTap,
   });
 
   final TextEditingController? controller;
   final String hint;
   final ValueChanged<String>? onChanged;
+
+  /// Dipanggil saat pengguna menekan Enter / tombol cari di keyboard.
+  final ValueChanged<String>? onSubmitted;
+
   final VoidCallback? onFilterTap;
 
   @override
@@ -143,6 +148,10 @@ class SearchPill extends StatelessWidget {
           child: TextField(
             controller: controller,
             onChanged: onChanged,
+            onSubmitted: onSubmitted,
+            textInputAction: onSubmitted == null
+                ? TextInputAction.done
+                : TextInputAction.search,
             style: AppTypography.bodyMd(),
             decoration: InputDecoration(
               hintText: hint,

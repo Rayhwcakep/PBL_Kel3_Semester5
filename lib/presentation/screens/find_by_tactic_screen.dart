@@ -9,15 +9,31 @@ import '../../data/models/scouting_criteria.dart';
 import '../../data/models/tactical_archetype.dart';
 import '../../state/scouting_provider.dart';
 import '../widgets/chips.dart';
+import '../widgets/mode_toggle.dart';
 import '../widgets/percentile_bar.dart';
 import '../widgets/pill_button.dart';
 import '../widgets/scout_card.dart';
 import '../widgets/section_header.dart';
 import 'discover_screen.dart';
 
-/// Halaman "Find by Tactic" — menyusun kriteria KNN dari archetype taktik.
+/// Form "Find by Tactic" — menyusun kriteria KNN dari archetype taktik.
+///
+/// Bisa dipakai sebagai halaman penuh atau ditanam di [DiscoverScreen].
 class FindByTacticScreen extends StatefulWidget {
-  const FindByTacticScreen({super.key});
+  const FindByTacticScreen({
+    super.key,
+    this.embedded = false,
+    this.onModeChanged,
+  });
+
+  /// True bila tampil di dalam [DiscoverScreen] tanpa Scaffold/AppBar.
+  final bool embedded;
+
+  /// Dipanggil saat pengguna memilih mode lain lewat sakelar.
+  ///
+  /// Saat tertanam, DiscoverScreen yang mengganti isi layar tanpa membuka
+  /// halaman baru.
+  final ValueChanged<PlayerSearchMode>? onModeChanged;
 
   @override
   State<FindByTacticScreen> createState() => _FindByTacticScreenState();
@@ -35,6 +51,19 @@ class _FindByTacticScreenState extends State<FindByTacticScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final children = _formChildren();
+
+    if (widget.embedded) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.margin),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: AppColors.canvas,
       appBar: AppBar(
@@ -65,53 +94,71 @@ class _FindByTacticScreenState extends State<FindByTacticScreen> {
             AppSpacing.lg,
           ),
           children: [
-            const _ModeToggle(),
-            const SizedBox(height: AppSpacing.md),
-            _PositionGroupRow(
-              selected: _positionGroup,
-              onChanged: (value) => setState(() => _positionGroup = value),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            SectionHeader(
-              title: 'Tactical Archetype',
-              subtitle: 'Select core attacking system role',
-              trailing: const MetricBadge(label: '4 Presets'),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            _ArchetypeGrid(
-              selectedId: _archetypeId,
-              onSelected: (value) => setState(() => _archetypeId = value),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            _DnaMatrix(archetype: _archetype),
-            const SizedBox(height: AppSpacing.lg),
-            _SearchEnvelope(
-              ageRange: _ageRange,
-              maxValue: _maxValue,
-              competitions: _competitions,
-              onAgeChanged: (value) => setState(() => _ageRange = value),
-              onValueChanged: (value) => setState(() => _maxValue = value),
-              onCompetitionToggle: (value) => setState(() {
-                if (_competitions.contains(value)) {
-                  _competitions.remove(value);
-                } else {
-                  _competitions.add(value);
+            PlayerSearchModeToggle(
+              mode: PlayerSearchMode.tactic,
+              onChanged: (mode) {
+                if (mode == PlayerSearchMode.similar) {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const DiscoverScreen(embedded: false),
+                    ),
+                  );
                 }
-              }),
+              },
             ),
-            const SizedBox(height: AppSpacing.lg),
-            const _IndexMatchPreview(),
             const SizedBox(height: AppSpacing.md),
-            PillButton(
-              label: 'Find Players',
-              icon: Icons.person_search,
-              trailingIcon: Icons.arrow_forward,
-              onPressed: _submit,
-            ),
+            ...children,
           ],
         ),
       ),
     );
+  }
+
+  /// Isi form, dipakai baik saat tertanam maupun sebagai halaman penuh.
+  List<Widget> _formChildren() {
+    return [
+      _PositionGroupRow(
+        selected: _positionGroup,
+        onChanged: (value) => setState(() => _positionGroup = value),
+      ),
+      const SizedBox(height: AppSpacing.md),
+      SectionHeader(
+        title: 'Tactical Archetype',
+        subtitle: 'Select core attacking system role',
+        trailing: const MetricBadge(label: '4 Presets'),
+      ),
+      const SizedBox(height: AppSpacing.sm),
+      _ArchetypeGrid(
+        selectedId: _archetypeId,
+        onSelected: (value) => setState(() => _archetypeId = value),
+      ),
+      const SizedBox(height: AppSpacing.lg),
+      _DnaMatrix(archetype: _archetype),
+      const SizedBox(height: AppSpacing.lg),
+      _SearchEnvelope(
+        ageRange: _ageRange,
+        maxValue: _maxValue,
+        competitions: _competitions,
+        onAgeChanged: (value) => setState(() => _ageRange = value),
+        onValueChanged: (value) => setState(() => _maxValue = value),
+        onCompetitionToggle: (value) => setState(() {
+          if (_competitions.contains(value)) {
+            _competitions.remove(value);
+          } else {
+            _competitions.add(value);
+          }
+        }),
+      ),
+      const SizedBox(height: AppSpacing.lg),
+      const _IndexMatchPreview(),
+      const SizedBox(height: AppSpacing.md),
+      PillButton(
+        label: 'Find Players',
+        icon: Icons.person_search,
+        trailingIcon: Icons.arrow_forward,
+        onPressed: () => _submit(),
+      ),
+    ];
   }
 
   void _reset() {
@@ -126,7 +173,7 @@ class _FindByTacticScreenState extends State<FindByTacticScreen> {
     });
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final scouting = context.read<ScoutingProvider>();
     // DNA taktik berisi persentil 0-100, jadi dikirim sebagai slider ke
     // `POST /scout/tactic`; backend yang mengubahnya menjadi angka per-90.
@@ -137,108 +184,18 @@ class _FindByTacticScreenState extends State<FindByTacticScreen> {
       maxAge: _ageRange.end.round(),
       maxValue: _maxValue,
     );
-    scouting.runScout();
+    await scouting.runScout();
+    if (!mounted) return;
+
+    // Saat tertanam, hasil tampil di layar yang sama: pindah ke mode Similar
+    // Player, bukan membuka halaman baru.
+    if (widget.embedded) {
+      widget.onModeChanged?.call(PlayerSearchMode.similar);
+      return;
+    }
+
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const DiscoverScreen(embedded: false)),
-    );
-  }
-}
-
-class _ModeToggle extends StatelessWidget {
-  const _ModeToggle();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceLow,
-        borderRadius: AppRadius.pillBorder,
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _ToggleTab(
-              label: 'By Tactic',
-              icon: Icons.format_shapes,
-              selected: true,
-              onTap: () {},
-            ),
-          ),
-          Expanded(
-            child: _ToggleTab(
-              label: 'Similar Player',
-              icon: Icons.hub_outlined,
-              selected: false,
-              onTap: () {
-                ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    duration: Duration(seconds: 4),
-                    content: Text(
-                      'Atur taktik dan kriteria dulu di halaman ini, lalu tekan Find Players untuk melihat hasil.',
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ToggleTab extends StatelessWidget {
-  const _ToggleTab({
-    required this.label,
-    required this.icon,
-    required this.selected,
-    this.onTap,
-  });
-
-  final String label;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final selectedFg = AppColors.isDark ? AppColors.lime : AppColors.onForest;
-    final foreground = selected ? selectedFg : AppColors.sage;
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: AppRadius.pillBorder,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 11),
-          decoration: BoxDecoration(
-            color: selected ? AppColors.forest : Colors.transparent,
-            borderRadius: AppRadius.pillBorder,
-            border: selected && AppColors.isDark
-                ? Border.all(color: AppColors.lime.withValues(alpha: 0.35))
-                : null,
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 17, color: foreground),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.labelLg(color: foreground),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

@@ -49,4 +49,19 @@ void main() {
     expect(results.every((p) => p.marketValueEur <= limit), isTrue);
     expect(results.length, lessThan(mockPlayers.length));
   });
+
+  test(
+    'topPerformers mengurutkan berdasarkan rating, bukan gol+assist',
+    () async {
+      final provider = _provider();
+      await provider.loadPlayers();
+
+      final ranked = provider.topPerformers(positionGroup: 'MF');
+
+      expect(ranked, isNotEmpty);
+      for (var i = 1; i < ranked.length; i++) {
+        expect(ranked[i - 1].rating, greaterThanOrEqualTo(ranked[i].rating));
+      }
+    },
+  );
 }

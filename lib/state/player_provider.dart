@@ -46,16 +46,15 @@ class PlayerProvider extends ChangeNotifier {
     return sorted;
   }
 
-  /// Pemain dengan kontribusi gol (gol + assist) per 90 tertinggi
-  /// (untuk "Top Performers").
+  /// Pemain dengan rating tertinggi (untuk "Top Performers").
+  ///
+  /// Rating adalah rata-rata persentil sumbu radar posisi pemain itu sendiri,
+  /// sehingga kiper dan pemain lapangan tidak dibandingkan lewat gol+assist.
   List<Player> topPerformers({String? positionGroup, int limit = 5}) {
     final filtered = _players.where((p) {
       if (positionGroup == null) return true;
       return p.positionGroup == positionGroup;
-    }).toList()..sort(
-      (a, b) =>
-          b.metrics.goalContribution.compareTo(a.metrics.goalContribution),
-    );
+    }).toList()..sort((a, b) => b.rating.compareTo(a.rating));
     return filtered.take(limit).toList();
   }
 

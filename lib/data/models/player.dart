@@ -6,11 +6,7 @@ import 'radar_metric.dart';
 /// Dipakai model nilai pasar di backend untuk menyesuaikan statistik dengan
 /// situasi pemain, jadi ditampilkan terpisah dari statistik permainan.
 class PlayerContext {
-  const PlayerContext({
-    this.startRate = 0,
-    this.plusP90 = 0,
-    this.cardP90 = 0,
-  });
+  const PlayerContext({this.startRate = 0, this.plusP90 = 0, this.cardP90 = 0});
 
   /// Porsi pertandingan sebagai pemain inti (0-1).
   final double startRate;
@@ -131,7 +127,7 @@ class Player {
   /// Nilai pasar dalam juta Euro.
   final double marketValue;
 
-  /// Nilai pasar dalam satuan Euro mentah (mis. 200_000_000 untuk EUR 200 jt).
+  /// Nilai pasar dalam satuan Euro mentah (mis. 200_000_000 untuk €200 jt).
   double get marketValueEur => marketValue * 1e6;
 
   /// Perubahan nilai pasar satu tahun terakhir (persen), mis. 25 = +25%.
@@ -200,6 +196,13 @@ class Player {
     return total / axes.length;
   }
 
+  /// Nilai performa 0-100 untuk peringkat lintas posisi.
+  ///
+  /// Dirata-ratakan dari persentil sumbu radar milik posisinya sendiri, jadi
+  /// kiper, bek, gelandang, dan penyerang tidak dibandingkan lewat gol dan
+  /// assist yang sama.
+  double get rating => overall;
+
   /// Inisial nama, mis. "Lamine Yamal" -> "LY".
   String get initials {
     final parts = name.trim().split(RegExp(r'\s+'));
@@ -208,17 +211,18 @@ class Player {
     return (parts.first[0] + parts.last[0]).toUpperCase();
   }
 
-  /// Label nilai pasar, mis. 200 -> "EUR 200 jt", 0.5 -> "EUR 500 rb".
+  /// Label nilai pasar dengan simbol mata uang, mis. 200 -> "€200 jt",
+  /// 0.5 -> "€500 rb".
   String get marketValueLabel {
     if (marketValue <= 0) return '-';
     if (marketValue >= 1) {
       final valueStr = marketValue % 1 == 0
           ? marketValue.toInt().toString()
           : marketValue.toStringAsFixed(1);
-      return 'EUR $valueStr jt';
+      return '€$valueStr jt';
     }
     final thousands = (marketValue * 1000).round();
-    return 'EUR $thousands rb';
+    return '€$thousands rb';
   }
 
   /// Label tren, mis. "+25%".

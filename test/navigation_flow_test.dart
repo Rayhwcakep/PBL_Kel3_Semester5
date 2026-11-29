@@ -77,21 +77,25 @@ void main() {
     expect(find.text('Hello, Scout'), findsNothing);
   });
 
-  testWidgets('Similar Player di Find by Tactic menampilkan pesan dan tetap', (
-    tester,
-  ) async {
+  testWidgets('Sakelar mode berpindah di layar yang sama', (tester) async {
     await _openQuickAction(tester, 'Find by Tactic');
     expect(find.text('Find by Tactic'), findsOneWidget);
+    expect(find.text('Find Similar'), findsNothing);
 
     await tester.tap(find.text('Similar Player'));
-    await tester.pump();
+    await tester.pumpAndSettle();
 
-    expect(
-      find.textContaining('Atur taktik dan kriteria dulu'),
-      findsOneWidget,
-    );
-    expect(find.text('Find by Tactic'), findsOneWidget);
+    // Tetap di layar pencarian: isinya berganti, halaman tidak ditumpuk.
+    expect(find.text('Find Similar'), findsOneWidget);
+    expect(find.text('Pilih pemain acuan'), findsOneWidget);
+    expect(find.text('Find by Tactic'), findsNothing);
     expect(find.text('Hello, Scout'), findsNothing);
+
+    await tester.tap(find.text('By Tactic'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Find by Tactic'), findsOneWidget);
     expect(find.text('Find Similar'), findsNothing);
+    expect(find.text('Hello, Scout'), findsNothing);
   });
 }

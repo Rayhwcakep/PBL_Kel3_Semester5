@@ -10,6 +10,7 @@ import '../../state/shortlist_provider.dart';
 import '../../state/theme_provider.dart';
 import '../widgets/app_bars.dart';
 import '../widgets/chips.dart';
+import '../widgets/mode_toggle.dart';
 import '../widgets/pill_button.dart';
 import '../widgets/player_cards.dart';
 import '../widgets/player_avatar.dart';
@@ -18,8 +19,8 @@ import '../widgets/scout_card.dart';
 import '../widgets/section_header.dart';
 import 'compare_screen.dart';
 import 'discover_screen.dart';
-import 'find_by_tactic_screen.dart';
 import 'player_detail_screen.dart';
+import 'player_picker_screen.dart';
 import 'profile_screen.dart';
 import 'shortlist_screen.dart';
 
@@ -33,6 +34,7 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   String _positionGroup = 'FW';
+  final _searchController = TextEditingController();
 
   @override
   void initState() {
@@ -41,6 +43,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
       final provider = context.read<PlayerProvider>();
       if (provider.players.isEmpty) provider.loadPlayers();
     });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   @override
@@ -98,7 +106,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         subtitle: 'Find your next signing',
                       ),
                       const SizedBox(height: AppSpacing.md),
-                      SearchPill(onFilterTap: () => _openTactic(context)),
+                      SearchPill(
+                        controller: _searchController,
+                        hint: 'Cari pemain atau klub...',
+                        onSubmitted: _submitSearch,
+                        onFilterTap: () => _openTactic(context),
+                      ),
                     ],
                   ),
                 ),
@@ -129,14 +142,44 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   void _openTactic(BuildContext context) {
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => const FindByTacticScreen()));
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const DiscoverScreen(
+          embedded: false,
+          initialMode: PlayerSearchMode.tactic,
+        ),
+      ),
+    );
   }
 
   void _openSimilar(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const DiscoverScreen(embedded: false)),
+    );
+  }
+
+  /// Mencari pemain atau klub dari kotak pencarian di Home.
+  ///
+  /// Hasil tampil di [PlayerPickerScreen]; mengetuk satu hasil membuka
+  /// dossier pemain tersebut.
+  Future<void> _submitSearch(String value) async {
+    final query = value.trim();
+    if (query.isEmpty) return;
+    FocusScope.of(context).unfocus();
+
+    final player = await Navigator.of(context).push<Player>(
+      MaterialPageRoute(
+        builder: (_) => PlayerPickerScreen(
+          title: 'Hasil Pencarian',
+          subtitle: 'Pemain atau klub yang cocok dengan "$query"',
+          initialQuery: query,
+        ),
+      ),
+    );
+    if (player == null || !mounted) return;
+
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => PlayerDetailScreen(player: player)),
     );
   }
 
@@ -449,7 +492,7 @@ class _TopPerformers extends StatelessWidget {
         children: [
           const SectionHeader(
             title: 'Top Performers 2025/26',
-            trailing: OverlineLabel('Per 90 Matrix'),
+            trailing: OverlineLabel('Rating 0-100'),
           ),
           const SizedBox(height: AppSpacing.sm),
           Row(
@@ -478,9 +521,8 @@ class _TopPerformers extends StatelessWidget {
                         RankingRow(
                           rank: i + 1,
                           player: ranked[i],
-                          value: ranked[i].metrics.goalContribution
-                              .toStringAsFixed(2),
-                          valueLabel: 'Gol+Assist / 90',
+                          value: ranked[i].rating.toStringAsFixed(1),
+                          valueLabel: 'Rating',
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute(
                               builder: (_) =>
