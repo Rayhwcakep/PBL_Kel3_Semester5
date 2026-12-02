@@ -52,6 +52,7 @@ final List<Player> mockPlayers = [
       PlayerFeature.fldP90: 81.8,
       PlayerFeature.offP90: 86.3,
     },
+    rating: 8.66,
     context: const PlayerContext(
       startRate: 0.928571,
       plusP90: 1.553785,
@@ -102,6 +103,7 @@ final List<Player> mockPlayers = [
       PlayerFeature.fldP90: 2.7,
       PlayerFeature.offP90: 36.4,
     },
+    rating: 8.11,
     context: const PlayerContext(
       startRate: 0.566667,
       plusP90: 0.382514,
@@ -152,6 +154,7 @@ final List<Player> mockPlayers = [
       PlayerFeature.fldP90: 84.6,
       PlayerFeature.offP90: 59.3,
     },
+    rating: 9.07,
     context: const PlayerContext(
       startRate: 0.71875,
       plusP90: 2.684825,
@@ -202,6 +205,7 @@ final List<Player> mockPlayers = [
       PlayerFeature.fldP90: 33.9,
       PlayerFeature.offP90: 19.2,
     },
+    rating: 6.45,
     context: const PlayerContext(
       startRate: 0.619048,
       plusP90: 1.468531,
@@ -252,6 +256,7 @@ final List<Player> mockPlayers = [
       PlayerFeature.fldP90: 29.1,
       PlayerFeature.offP90: 20.5,
     },
+    rating: 8.26,
     context: const PlayerContext(
       startRate: 0.821429,
       plusP90: 0.678733,
@@ -302,6 +307,7 @@ final List<Player> mockPlayers = [
       PlayerFeature.fldP90: 49.2,
       PlayerFeature.offP90: 8.5,
     },
+    rating: 6.64,
     context: const PlayerContext(
       startRate: 0.722222,
       plusP90: 1.497976,
@@ -351,6 +357,7 @@ final List<Player> mockPlayers = [
       PlayerFeature.fldP90: 37,
       PlayerFeature.offP90: 99.4,
     },
+    rating: 6.75,
     context: const PlayerContext(
       startRate: 0.545455,
       plusP90: 0.851064,
@@ -399,6 +406,7 @@ final List<Player> mockPlayers = [
       PlayerFeature.fldP90: 69.5,
       PlayerFeature.offP90: 23.9,
     },
+    rating: 7.6,
     context: const PlayerContext(
       startRate: 0.870968,
       plusP90: 0.519481,
@@ -449,6 +457,7 @@ final List<Player> mockPlayers = [
       PlayerFeature.fldP90: 76.1,
       PlayerFeature.offP90: 5.4,
     },
+    rating: 8.57,
     context: const PlayerContext(
       startRate: 0.695652,
       plusP90: 1.333333,
@@ -499,6 +508,7 @@ final List<Player> mockPlayers = [
       PlayerFeature.fldP90: 89.8,
       PlayerFeature.offP90: 75.4,
     },
+    rating: 7.5,
     context: const PlayerContext(
       startRate: 0.888889,
       plusP90: 1.086262,
@@ -549,6 +559,7 @@ final List<Player> mockPlayers = [
       PlayerFeature.fldP90: 92,
       PlayerFeature.offP90: 34.3,
     },
+    rating: 6.66,
     context: const PlayerContext(
       startRate: 0.809524,
       plusP90: 0.77381,
@@ -599,6 +610,7 @@ final List<Player> mockPlayers = [
       PlayerFeature.fldP90: 44.6,
       PlayerFeature.offP90: 57.4,
     },
+    rating: 5.43,
     context: const PlayerContext(
       startRate: 0.967742,
       plusP90: 1.37931,

@@ -119,7 +119,7 @@ class PlayerResultTile extends StatelessWidget {
               if (similarity != null)
                 MatchScoreBadge(similarity: similarity!, size: 46)
               else
-                _OverallBadge(overall: player.overall),
+                _OverallBadge(rating: player.rating),
               if (onShortlist != null || onCompare != null) ...[
                 const SizedBox(height: AppSpacing.sm),
                 Row(
@@ -174,9 +174,9 @@ class _RankBadge extends StatelessWidget {
 }
 
 class _OverallBadge extends StatelessWidget {
-  const _OverallBadge({required this.overall});
+  const _OverallBadge({required this.rating});
 
-  final double overall;
+  final double rating;
 
   @override
   Widget build(BuildContext context) {
@@ -184,7 +184,7 @@ class _OverallBadge extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          overall.toStringAsFixed(0),
+          rating.toStringAsFixed(1),
           style: AppTypography.statMd().copyWith(fontSize: 22),
         ),
         OverlineLabel('Rating', color: AppColors.sageSoft),

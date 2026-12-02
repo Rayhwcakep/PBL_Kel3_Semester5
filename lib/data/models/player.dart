@@ -93,6 +93,7 @@ class Player {
     this.matches = 0,
     this.percentiles = const {},
     this.context = const PlayerContext(),
+    this.rating = 0,
     this.imageUrl,
   });
 
@@ -145,6 +146,14 @@ class Player {
   /// Variabel konteks dari backend.
   final PlayerContext context;
 
+  /// Rating performa musim 0-10 dari backend.
+  ///
+  /// Dihitung dari persentil statistik yang dibobot sesuai peran (bek dinilai
+  /// dari bertahan, striker dari gol) lalu dikoreksi menit bermain. Karena
+  /// setiap posisi dinilai dengan ukurannya sendiri, angka ini boleh
+  /// dibandingkan antar posisi.
+  final double rating;
+
   /// Foto pemain (opsional). Bila kosong, UI memakai inisial.
   final String? imageUrl;
 
@@ -189,19 +198,15 @@ class Player {
   }
 
   /// Rata-rata persentil pada sumbu pemain ini (0-100).
+  ///
+  /// Ini hanya ringkasan bentuk radar, bukan rating musim. Untuk peringkat
+  /// pakai [rating] yang datang dari backend.
   double get overall {
     final axes = radarAxes;
     if (axes.isEmpty) return 0;
     final total = axes.map(percentile).reduce((a, b) => a + b);
     return total / axes.length;
   }
-
-  /// Nilai performa 0-100 untuk peringkat lintas posisi.
-  ///
-  /// Dirata-ratakan dari persentil sumbu radar milik posisinya sendiri, jadi
-  /// kiper, bek, gelandang, dan penyerang tidak dibandingkan lewat gol dan
-  /// assist yang sama.
-  double get rating => overall;
 
   /// Inisial nama, mis. "Lamine Yamal" -> "LY".
   String get initials {
@@ -272,6 +277,7 @@ class Player {
       stats: stats ?? this.stats,
       percentiles: percentiles ?? this.percentiles,
       context: context,
+      rating: rating,
       imageUrl: imageUrl,
     );
   }
@@ -311,6 +317,7 @@ class Player {
       stats: stats,
       percentiles: percentiles,
       context: PlayerContext.fromJson(_asMap(json['context'])),
+      rating: _toDouble(json['rating']),
       imageUrl: json['image_url'] as String?,
     );
   }
@@ -336,6 +343,7 @@ class Player {
     'percentiles': {
       for (final entry in percentiles.entries) entry.key.jsonKey: entry.value,
     },
+    'rating': rating,
     'image_url': imageUrl,
   };
 

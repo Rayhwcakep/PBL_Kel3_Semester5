@@ -492,7 +492,7 @@ class _TopPerformers extends StatelessWidget {
         children: [
           const SectionHeader(
             title: 'Top Performers 2025/26',
-            trailing: OverlineLabel('Rating 0-100'),
+            trailing: OverlineLabel('Rating 0-10'),
           ),
           const SizedBox(height: AppSpacing.sm),
           Row(
@@ -521,7 +521,9 @@ class _TopPerformers extends StatelessWidget {
                         RankingRow(
                           rank: i + 1,
                           player: ranked[i],
-                          value: ranked[i].rating.toStringAsFixed(1),
+                          // Dua desimal supaya urutan puncak yang selisihnya tipis
+                          // (mis. 9.14 vs 9.08) tidak tampil sebagai seri.
+                          value: ranked[i].rating.toStringAsFixed(2),
                           valueLabel: 'Rating',
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute(

@@ -24,6 +24,7 @@ import numpy as np
 
 from app.core.config import Settings, get_settings
 from app.services.features import Metadata, load_metadata
+from app.services.rating_service import apply_ratings
 
 
 @dataclass
@@ -129,6 +130,10 @@ class ModelRegistry:
         self.players = [self._normalise_player(item) for item in players]
         self.players.sort(key=lambda item: int(item["id"]))
         self.by_id = {int(item["id"]): item for item in self.players}
+
+        # Rating 0-10 dihitung sekali saat data dimuat, bukan tiap request.
+        good_dir = self.metadata.good_dir if self.metadata is not None else None
+        apply_ratings(self.players, good_dir)
 
     @staticmethod
     def _normalise_player(item: dict[str, Any]) -> dict[str, Any]:

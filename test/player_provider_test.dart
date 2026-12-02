@@ -64,4 +64,18 @@ void main() {
       }
     },
   );
+
+  test('rating pemain berskala 0-10 dan tidak seragam', () async {
+    final provider = _provider();
+    await provider.loadPlayers();
+
+    expect(provider.players, isNotEmpty);
+    for (final player in provider.players) {
+      expect(player.rating, inInclusiveRange(0, 10));
+    }
+    expect(
+      provider.players.map((p) => p.rating).toSet().length,
+      greaterThan(1),
+    );
+  });
 }

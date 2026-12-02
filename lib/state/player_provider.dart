@@ -46,10 +46,11 @@ class PlayerProvider extends ChangeNotifier {
     return sorted;
   }
 
-  /// Pemain dengan rating tertinggi (untuk "Top Performers").
+  /// Pemain dengan rating musim tertinggi (untuk "Top Performers").
   ///
-  /// Rating adalah rata-rata persentil sumbu radar posisi pemain itu sendiri,
-  /// sehingga kiper dan pemain lapangan tidak dibandingkan lewat gol+assist.
+  /// [Player.rating] sudah dihitung backend dari statistik yang dibobot per
+  /// peran dan dikoreksi menit bermain, jadi kiper dan pemain lapangan tidak
+  /// dibandingkan lewat gol dan assist yang sama.
   List<Player> topPerformers({String? positionGroup, int limit = 5}) {
     final filtered = _players.where((p) {
       if (positionGroup == null) return true;
