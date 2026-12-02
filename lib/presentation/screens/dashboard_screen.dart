@@ -192,7 +192,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void _openProfile(BuildContext context) {
     Navigator.of(
       context,
-    ).push(MaterialPageRoute(builder: (_) => const ProfileScreen()));
+    ).push(MaterialPageRoute(builder: (_) => const ProfileScreen(embedded: false)));
   }
 
   void _showNotifications(BuildContext context, int shortlistCount) {

@@ -1,22 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/config/app_config.dart';
-import '../../core/constants/api_endpoints.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
-import '../../data/models/player_feature.dart';
 import '../../state/player_provider.dart';
 import '../../state/shortlist_provider.dart';
 import '../widgets/app_bars.dart';
-import '../widgets/chips.dart';
 import '../widgets/scout_card.dart';
 import '../widgets/section_header.dart';
 
-/// Halaman Profile — identitas scout, ringkasan aktivitas, dan konfigurasi.
+/// Halaman Profile — identitas scout, ringkasan aktivitas, dan preferensi.
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({super.key, this.embedded = true});
+
+  /// True bila tampil sebagai tab dalam MainShell (tanpa AppBar back).
+  final bool embedded;
 
   @override
   Widget build(BuildContext context) {
@@ -24,8 +23,17 @@ class ProfileScreen extends StatelessWidget {
     final players = context.watch<PlayerProvider>();
 
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: embedded ? Colors.transparent : AppColors.canvas,
+      appBar: embedded
+          ? null
+          : AppBar(
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ),
       body: SafeArea(
+        top: embedded,
         bottom: false,
         child: ListView(
           padding: const EdgeInsets.only(bottom: AppSpacing.navClearance),
@@ -83,21 +91,7 @@ class ProfileScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.margin,
               ),
-              child: const _ConnectionCard(),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.margin,
-              ),
               child: const _PreferencesCard(),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.margin,
-              ),
-              child: const _FeaturesCard(),
             ),
             const SizedBox(height: AppSpacing.md),
             Padding(
@@ -199,103 +193,6 @@ class _StatTile extends StatelessWidget {
   }
 }
 
-class _ConnectionCard extends StatelessWidget {
-  const _ConnectionCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return ScoutCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SectionHeader(
-            title: 'Koneksi Backend',
-            subtitle: 'FastAPI · JSON API',
-          ),
-          const SizedBox(height: AppSpacing.md),
-          _InfoRow(label: 'Base URL', value: AppConfig.baseUrl),
-          _InfoRow(label: 'Prefix API', value: AppConfig.apiPrefix),
-          _InfoRow(
-            label: 'Mode Data',
-            value: AppConfig.useMockData ? 'Data Contoh (Mock)' : 'API Live',
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceLow,
-              borderRadius: AppRadius.controlBorder,
-            ),
-            child: Text(
-              'Jalankan dengan flag untuk mengubah konfigurasi:\n'
-              'flutter run --dart-define=USE_MOCK=false '
-              '--dart-define=API_BASE_URL=http://192.168.1.10:8000',
-              style: AppTypography.bodySm(color: AppColors.sage),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          const OverlineLabel('Endpoint'),
-          const SizedBox(height: AppSpacing.sm),
-          _EndpointRow(
-            method: 'GET',
-            path: '${AppConfig.apiPrefix}${ApiEndpoints.players}',
-          ),
-          _EndpointRow(
-            method: 'GET',
-            path: '${AppConfig.apiPrefix}${ApiEndpoints.features}',
-          ),
-          _EndpointRow(
-            method: 'POST',
-            path: '${AppConfig.apiPrefix}${ApiEndpoints.scout}',
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _EndpointRow extends StatelessWidget {
-  const _EndpointRow({required this.method, required this.path});
-
-  final String method;
-  final String path;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
-        children: [
-          Container(
-            width: 46,
-            padding: const EdgeInsets.symmetric(vertical: 3),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: method == 'POST'
-                  ? AppColors.forest
-                  : AppColors.surfaceContainer,
-              borderRadius: AppRadius.pillBorder,
-            ),
-            child: Text(
-              method,
-              style: AppTypography.labelMd(
-                color: method == 'POST' ? AppColors.lime : AppColors.sage,
-              ),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              path,
-              style: AppTypography.bodySm(color: AppColors.onSurface),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _PreferencesCard extends StatelessWidget {
   const _PreferencesCard();
 
@@ -345,53 +242,6 @@ class _SwitchRowState extends State<_SwitchRow> {
   }
 }
 
-class _FeaturesCard extends StatelessWidget {
-  const _FeaturesCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return ScoutCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SectionHeader(
-            title: 'Fitur Model',
-            subtitle: 'Atribut yang dipakai untuk pencarian',
-          ),
-          const SizedBox(height: AppSpacing.md),
-          for (final feature in PlayerFeature.all)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.check_circle, size: 17, color: AppColors.lime),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: RichText(
-                      text: TextSpan(
-                        style: AppTypography.bodySm(color: AppColors.onSurface),
-                        children: [
-                          TextSpan(
-                            text: '${feature.label}: ',
-                            style: AppTypography.bodySm(
-                              color: AppColors.ink,
-                            ).copyWith(fontWeight: FontWeight.w700),
-                          ),
-                          TextSpan(text: feature.description),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 class _AboutCard extends StatelessWidget {
   const _AboutCard();
 
@@ -419,40 +269,6 @@ class _AboutCard extends StatelessWidget {
                 style: AppTypography.labelMd(color: AppColors.sageSoft),
               ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 84,
-            child: Text(
-              label,
-              style: AppTypography.bodySm(color: AppColors.sageSoft),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: AppTypography.bodySm(
-                color: AppColors.onSurface,
-              ).copyWith(fontWeight: FontWeight.w600),
-            ),
           ),
         ],
       ),
