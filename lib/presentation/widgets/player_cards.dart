@@ -466,7 +466,7 @@ class _RankingRowState extends State<RankingRow> {
                         textAlign: TextAlign.center,
                         style: AppTypography.statMd(
                           color: _isActive
-                              ? AppColors.lime
+                              ? AppColors.accentInk
                               : (top ? AppColors.ink : AppColors.sageSoft),
                         ).copyWith(fontSize: 20),
                       ),

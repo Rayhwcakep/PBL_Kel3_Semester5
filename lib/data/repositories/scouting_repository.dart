@@ -8,6 +8,7 @@ import '../models/player.dart';
 import '../models/player_query.dart';
 import '../models/scout_response.dart';
 import '../models/scouting_criteria.dart';
+import '../models/tactics_catalog.dart';
 import '../services/api_scouting_service.dart';
 import '../services/mock_scouting_service.dart';
 import '../services/scouting_service.dart';
@@ -69,4 +70,7 @@ class ScoutingRepository {
   );
 
   Future<FeatureCatalog> getFeatures() => _service.fetchFeatures();
+
+  /// Katalog preset taktik per arketipe (`GET /meta/tactics`).
+  Future<TacticsCatalog> getTactics() => _service.fetchTactics();
 }

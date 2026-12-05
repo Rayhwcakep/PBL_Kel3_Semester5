@@ -62,6 +62,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   /// Daftar hasil tidak disaring di aplikasi: setiap perubahan filter
   /// meminta ulang ke backend, jadi jumlahnya sesuai data sebenarnya.
   PlayerQuery _browseFilter = const PlayerQuery();
+  List<Player> _browseResults = const [];
   int? _browseCount;
   bool _isFiltering = false;
   String? _filterError;
@@ -119,6 +120,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     if (query.isEmpty) {
       setState(() {
         _browseCount = null;
+        _browseResults = const [];
         _isFiltering = false;
         _filterError = null;
       });
@@ -134,6 +136,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
       final results = await context.read<PlayerProvider>().searchPlayers(query);
       if (!mounted || requestId != _filterRequestId) return;
       setState(() {
+        _browseResults = results;
         _browseCount = results.length;
         _isFiltering = false;
       });
@@ -144,6 +147,109 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
         _isFiltering = false;
       });
     }
+  }
+
+  /// Daftar pemain hasil filter `GET /players` (posisi, umur, nilai, liga).
+  ///
+  /// Filter dijalankan backend, jadi daftar ini memuat pemain apa pun yang
+  /// cocok, bukan hanya yang mirip dengan pemain acuan.
+  List<Widget> _buildBrowseResults(
+    BuildContext context,
+    ShortlistProvider shortlist,
+  ) {
+    if (_isFiltering) {
+      return const [
+        Padding(
+          padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
+          child: LoadingView(message: 'Memuat pemain...'),
+        ),
+      ];
+    }
+
+    if (_filterError != null) {
+      return [
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.margin,
+            vertical: AppSpacing.lg,
+          ),
+          child: EmptyStateView(
+            title: 'Gagal memuat pemain',
+            message: _filterError!,
+            icon: Icons.cloud_off_rounded,
+            actionLabel: 'Coba lagi',
+            onAction: _runBrowseQuery,
+          ),
+        ),
+      ];
+    }
+
+    if (_browseResults.isEmpty) {
+      return const [
+        Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: AppSpacing.margin,
+            vertical: AppSpacing.lg,
+          ),
+          child: EmptyStateView(
+            title: 'Tidak ada pemain cocok',
+            message:
+                'Longgarkan posisi, umur, nilai, atau liga lalu coba lagi.',
+          ),
+        ),
+      ];
+    }
+
+    const shown = 30;
+    final visible = _browseResults.take(shown).toList();
+    final position = _browseFilter.position;
+
+    return [
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.margin),
+        child: SectionHeader(
+          title: '${_browseResults.length} pemain cocok',
+          trailing: MetricBadge(
+            label: position ?? 'Filter',
+            icon: position == null ? Icons.tune : Icons.place_outlined,
+            background: AppColors.surfaceContainer,
+            foreground: AppColors.sage,
+          ),
+        ),
+      ),
+      const SizedBox(height: AppSpacing.sm),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.margin),
+        child: Column(
+          children: [
+            for (var i = 0; i < visible.length; i++) ...[
+              PlayerResultTile(
+                player: visible[i],
+                rank: i + 1,
+                isShortlisted: shortlist.contains(visible[i].id),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => PlayerDetailScreen(player: visible[i]),
+                  ),
+                ),
+                onShortlist: () => shortlist.toggle(visible[i]),
+                onCompare: () => _addToCompare(context, visible[i]),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+          ],
+        ),
+      ),
+      if (_browseResults.length > shown)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.margin),
+          child: Text(
+            'Menampilkan $shown pemain pertama dari '
+            '${_browseResults.length}. Persempit filter untuk hasil lain.',
+            style: AppTypography.bodySm(color: AppColors.sageSoft),
+          ),
+        ),
+    ];
   }
 
   @override
@@ -271,6 +377,21 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                       },
                     ),
                   ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.margin,
+                    ),
+                    child: _PositionPills(
+                      selected: _browseFilter.position,
+                      onSelected: (value) => _updateFilter(
+                        (current) => current.copyWith(
+                          position: value,
+                          clearPosition: value == null,
+                        ),
+                      ),
+                    ),
+                  ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(
                       AppSpacing.margin,
@@ -314,7 +435,9 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                     ),
                   ],
                   const SizedBox(height: AppSpacing.md),
-                  if (scouting.isLoading)
+                  if (!_browseFilter.isEmpty) ...[
+                    ..._buildBrowseResults(context, shortlist),
+                  ] else if (scouting.isLoading)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
                       child: LoadingView(message: 'Menghitung kemiripan...'),
@@ -884,6 +1007,36 @@ class _FilterRow extends StatelessWidget {
   }
 }
 
+/// Pill posisi spesifik (CF/ST/RW/RM/...) untuk filter `GET /players`.
+///
+/// Kode dipetakan ke label Transfermarkt oleh backend, jadi hasilnya
+/// berasal dari data sebenarnya, bukan saringan di aplikasi.
+class _PositionPills extends StatelessWidget {
+  const _PositionPills({required this.selected, required this.onSelected});
+
+  final String? selected;
+  final ValueChanged<String?> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final code in playerPositionLabels.keys) ...[
+            FilterChipPill(
+              label: code,
+              selected: selected == code,
+              onTap: () => onSelected(selected == code ? null : code),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 /// Ringkasan jumlah pemain hasil filter `GET /players`.
 class _BrowseSummary extends StatelessWidget {
   const _BrowseSummary({
@@ -951,7 +1104,10 @@ class _BrowseSummary extends StatelessWidget {
 
     return Align(
       alignment: Alignment.centerLeft,
-      child: MetricBadge(label: '$count pemain cocok'),
+      child: Text(
+        'Filter aktif · $count pemain',
+        style: AppTypography.bodySm(color: AppColors.sage),
+      ),
     );
   }
 }

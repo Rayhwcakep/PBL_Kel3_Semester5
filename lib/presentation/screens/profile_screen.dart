@@ -131,7 +131,10 @@ class _ProfileHero extends StatelessWidget {
               color: AppColors.lime,
               shape: BoxShape.circle,
             ),
-            child: Text('SC', style: AppTypography.headlineMd()),
+            child: Text(
+              'SC',
+              style: AppTypography.headlineMd(color: AppColors.onAccent),
+            ),
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
@@ -234,7 +237,7 @@ class _SwitchRowState extends State<_SwitchRow> {
         contentPadding: EdgeInsets.zero,
         title: Text(widget.label, style: AppTypography.bodyMd()),
         value: _value,
-        activeThumbColor: AppColors.lime,
+        activeThumbColor: AppColors.isDark ? AppColors.lime : AppColors.forest,
         activeTrackColor: AppColors.surfaceHighest,
         onChanged: (value) => setState(() => _value = value),
       ),

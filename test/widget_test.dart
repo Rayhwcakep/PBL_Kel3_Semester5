@@ -12,6 +12,7 @@ import 'package:scout_ml/state/feature_catalog_provider.dart';
 import 'package:scout_ml/state/player_provider.dart';
 import 'package:scout_ml/state/scouting_provider.dart';
 import 'package:scout_ml/state/shortlist_provider.dart';
+import 'package:scout_ml/state/tactics_provider.dart';
 import 'package:scout_ml/state/theme_provider.dart';
 
 void main() {
@@ -24,6 +25,7 @@ void main() {
           ChangeNotifierProvider(create: (_) => PlayerProvider()),
           ChangeNotifierProvider(create: (_) => ScoutingProvider()),
           ChangeNotifierProvider(create: (_) => FeatureCatalogProvider()),
+          ChangeNotifierProvider(create: (_) => TacticsProvider()),
           ChangeNotifierProvider(create: (_) => ShortlistProvider()),
           ChangeNotifierProvider(create: (_) => CompareProvider()),
           ChangeNotifierProvider(create: (_) => ThemeProvider()),
@@ -46,6 +48,7 @@ void main() {
           ChangeNotifierProvider(create: (_) => PlayerProvider()),
           ChangeNotifierProvider(create: (_) => ScoutingProvider()),
           ChangeNotifierProvider(create: (_) => FeatureCatalogProvider()),
+          ChangeNotifierProvider(create: (_) => TacticsProvider()),
           ChangeNotifierProvider(create: (_) => ShortlistProvider()),
           ChangeNotifierProvider(create: (_) => CompareProvider()),
           ChangeNotifierProvider(create: (_) => ThemeProvider()),
@@ -76,6 +79,7 @@ void main() {
           ChangeNotifierProvider(create: (_) => PlayerProvider()),
           ChangeNotifierProvider(create: (_) => ScoutingProvider()),
           ChangeNotifierProvider(create: (_) => FeatureCatalogProvider()),
+          ChangeNotifierProvider(create: (_) => TacticsProvider()),
           ChangeNotifierProvider(create: (_) => ShortlistProvider()),
           ChangeNotifierProvider(create: (_) => CompareProvider()),
           ChangeNotifierProvider(create: (_) => ThemeProvider()),
@@ -148,7 +152,13 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(
-      MaterialApp(theme: AppTheme.dark, home: const FindByTacticScreen()),
+      ChangeNotifierProvider(
+        create: (_) => TacticsProvider(),
+        child: MaterialApp(
+          theme: AppTheme.dark,
+          home: const FindByTacticScreen(),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -157,7 +167,13 @@ void main() {
     expect(find.text('By Tactic'), findsOneWidget);
 
     await tester.pumpWidget(
-      MaterialApp(theme: AppTheme.light, home: const FindByTacticScreen()),
+      ChangeNotifierProvider(
+        create: (_) => TacticsProvider(),
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const FindByTacticScreen(),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 

@@ -10,10 +10,32 @@ from app.services.model_registry import get_registry
 
 router = APIRouter(prefix="/players", tags=["players"])
 
+# Label `position` dataset (Transfermarkt) yang masuk ke tiap kode posisi.
+# Harus sama dengan `playerPositionMatches` di `lib/data/models/player_query.dart`.
+_POSITION_MATCHES: dict[str, list[str]] = {
+    "CF": ["Centre-Forward"],
+    "ST": ["Centre-Forward", "Second Striker"],
+    "RW": ["Right Winger"],
+    "RM": ["Right Midfield"],
+    "LW": ["Left Winger"],
+    "LM": ["Left Midfield"],
+    "AM": ["Attacking Midfield"],
+    "CM": ["Central Midfield"],
+    "DM": ["Defensive Midfield"],
+    "CB": ["Centre-Back"],
+    "LB": ["Left-Back"],
+    "RB": ["Right-Back"],
+    "GK": ["Goalkeeper"],
+}
+
 
 @router.get("", response_model=PlayersResponse, summary="Daftar pemain (dengan filter)")
 def list_players(
     archetype: str | None = Query(None, description="Kode arketipe, mis. 'ST'."),
+    position: str | None = Query(
+        None,
+        description="Kode posisi spesifik, mis. 'CF', 'ST', 'RW', 'RM'.",
+    ),
     league: str | None = Query(None, description="Cocokkan sebagian nama liga."),
     max_age: int | None = Query(None, ge=15, le=45),
     min_age: int | None = Query(None, ge=15, le=45),
@@ -36,6 +58,19 @@ def list_players(
     items = registry.players
     if archetype:
         items = [player for player in items if player["archetype"] == archetype]
+    if position:
+        labels = _POSITION_MATCHES.get(position.upper())
+        if labels is None:
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    f"Posisi '{position}' tidak dikenal. "
+                    f"Pilihan: {sorted(_POSITION_MATCHES)}"
+                ),
+            )
+        items = [
+            player for player in items if (player.get("position") or "") in labels
+        ]
     if league:
         needle = league.lower()
         items = [player for player in items if needle in (player.get("league") or "").lower()]

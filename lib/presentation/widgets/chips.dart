@@ -114,11 +114,10 @@ class MetricBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg =
-        background ??
-        (AppColors.isDark ? AppColors.primaryFixed : AppColors.lime);
+    final bg = background ?? AppColors.primaryFixed;
     final fg =
-        foreground ?? (AppColors.isDark ? AppColors.lime : AppColors.onAccent);
+        foreground ??
+        (AppColors.isDark ? AppColors.lime : AppColors.accentInk);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(

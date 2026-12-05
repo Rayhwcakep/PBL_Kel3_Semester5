@@ -117,7 +117,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: AppRadius.pillBorder,
-          borderSide: BorderSide(color: AppColors.lime, width: 1.6),
+          borderSide: BorderSide(color: AppColors.accentInk, width: 1.6),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -146,8 +146,8 @@ class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.lime,
-          textStyle: AppTypography.labelLg(color: AppColors.lime),
+          foregroundColor: AppColors.accentInk,
+          textStyle: AppTypography.labelLg(color: AppColors.accentInk),
         ),
       ),
       iconButtonTheme: IconButtonThemeData(
@@ -161,7 +161,7 @@ class AppTheme {
       snackBarTheme: SnackBarThemeData(
         backgroundColor: AppColors.surfaceHigh,
         contentTextStyle: AppTypography.bodyMd(color: AppColors.onSurface),
-        actionTextColor: AppColors.lime,
+        actionTextColor: AppColors.accentInk,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: AppRadius.controlBorder,
@@ -185,22 +185,26 @@ class AppTheme {
         ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: AppColors.lime,
+        color: isDark ? AppColors.lime : AppColors.accentInk,
         linearTrackColor: AppColors.barTrack,
         circularTrackColor: AppColors.barTrack,
       ),
       sliderTheme: SliderThemeData(
-        activeTrackColor: AppColors.lime,
+        activeTrackColor: isDark ? AppColors.lime : AppColors.accentInk,
         inactiveTrackColor: AppColors.barTrack,
-        thumbColor: AppColors.lime,
-        overlayColor: AppColors.lime.withValues(alpha: 0.12),
-        valueIndicatorColor: AppColors.lime,
-        valueIndicatorTextStyle: TextStyle(color: AppColors.onAccent),
+        thumbColor: isDark ? AppColors.lime : AppColors.accentInk,
+        overlayColor: (isDark ? AppColors.lime : AppColors.accentInk)
+            .withValues(alpha: 0.12),
+        valueIndicatorColor: isDark ? AppColors.lime : AppColors.accentInk,
+        valueIndicatorTextStyle: TextStyle(
+          color: isDark ? AppColors.onAccent : AppColors.onForest,
+        ),
       ),
       textSelectionTheme: TextSelectionThemeData(
-        cursorColor: AppColors.lime,
-        selectionColor: AppColors.lime.withValues(alpha: 0.3),
-        selectionHandleColor: AppColors.lime,
+        cursorColor: isDark ? AppColors.lime : AppColors.accentInk,
+        selectionColor: (isDark ? AppColors.lime : AppColors.accentInk)
+            .withValues(alpha: 0.3),
+        selectionHandleColor: isDark ? AppColors.lime : AppColors.accentInk,
       ),
       scrollbarTheme: ScrollbarThemeData(
         thumbColor: WidgetStatePropertyAll(

@@ -1,3 +1,43 @@
+/// Kode posisi spesifik yang bisa dipilih pada filter pencarian.
+///
+/// Kode mengikuti posisi yang dikenal di FC/FIFA, sedangkan [playerPositionMatches]
+/// memetakan kode itu ke label posisi Transfermarkt pada dataset.
+const Map<String, String> playerPositionLabels = {
+  'CF': 'Centre-Forward',
+  'ST': 'Striker',
+  'RW': 'Right Winger',
+  'RM': 'Right Midfield',
+  'LW': 'Left Winger',
+  'LM': 'Left Midfield',
+  'AM': 'Attacking Midfield',
+  'CM': 'Central Midfield',
+  'DM': 'Defensive Midfield',
+  'CB': 'Centre-Back',
+  'LB': 'Left-Back',
+  'RB': 'Right-Back',
+  'GK': 'Goalkeeper',
+};
+
+/// Label `position` dataset yang masuk ke tiap kode posisi.
+///
+/// `ST` sengaja mencakup second striker karena dataset memakai label
+/// "Centre-Forward" dan "Second Striker", bukan kode ST/CF.
+const Map<String, List<String>> playerPositionMatches = {
+  'CF': ['Centre-Forward'],
+  'ST': ['Centre-Forward', 'Second Striker'],
+  'RW': ['Right Winger'],
+  'RM': ['Right Midfield'],
+  'LW': ['Left Winger'],
+  'LM': ['Left Midfield'],
+  'AM': ['Attacking Midfield'],
+  'CM': ['Central Midfield'],
+  'DM': ['Defensive Midfield'],
+  'CB': ['Centre-Back'],
+  'LB': ['Left-Back'],
+  'RB': ['Right-Back'],
+  'GK': ['Goalkeeper'],
+};
+
 /// Filter dan paginasi untuk `GET /players`.
 ///
 /// Nama parameter mengikuti backend (`app/api/routes/players.py`) supaya
@@ -5,6 +45,7 @@
 class PlayerQuery {
   const PlayerQuery({
     this.archetype,
+    this.position,
     this.league,
     this.minAge,
     this.maxAge,
@@ -16,6 +57,9 @@ class PlayerQuery {
 
   /// Kode arketipe, mis. `ST`, `CB`, `GK`.
   final String? archetype;
+
+  /// Kode posisi spesifik, mis. `CF`, `ST`, `RW`, `RM`.
+  final String? position;
 
   /// Nama liga (dicocokkan sebagian oleh backend).
   final String? league;
@@ -35,6 +79,7 @@ class PlayerQuery {
   /// `true` bila tidak ada filter yang aktif.
   bool get isEmpty =>
       archetype == null &&
+      position == null &&
       league == null &&
       minAge == null &&
       maxAge == null &&
@@ -46,6 +91,7 @@ class PlayerQuery {
   /// Query string untuk `GET /players`; entri kosong dibuang oleh [ApiClient].
   Map<String, dynamic> toQuery() => {
     'archetype': archetype,
+    'position': position,
     'league': league,
     'min_age': minAge,
     'max_age': maxAge,
@@ -56,6 +102,8 @@ class PlayerQuery {
   };
 
   PlayerQuery copyWith({
+    String? position,
+    bool clearPosition = false,
     String? league,
     bool clearLeague = false,
     int? maxAge,
@@ -67,6 +115,7 @@ class PlayerQuery {
   }) {
     return PlayerQuery(
       archetype: archetype,
+      position: clearPosition ? null : (position ?? this.position),
       league: clearLeague ? null : (league ?? this.league),
       minAge: minAge,
       maxAge: clearMaxAge ? null : (maxAge ?? this.maxAge),

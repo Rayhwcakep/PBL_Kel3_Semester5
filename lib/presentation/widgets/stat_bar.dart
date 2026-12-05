@@ -41,7 +41,10 @@ class StatBar extends StatelessWidget {
                 minHeight: 7,
                 backgroundColor: AppColors.barTrack,
                 valueColor: AlwaysStoppedAnimation<Color>(
-                  color ?? AppColors.lime,
+                  color ??
+                      (AppColors.isDark
+                          ? AppColors.lime
+                          : AppColors.accentInk),
                 ),
               ),
             ),

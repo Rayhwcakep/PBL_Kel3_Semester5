@@ -74,8 +74,11 @@ class _ModeTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final selectedBg = AppColors.isDark ? AppColors.lime : AppColors.forest;
+    final selectedFg = AppColors.isDark ? AppColors.onAccent : AppColors.lime;
+
     return Material(
-      color: selected ? AppColors.lime : Colors.transparent,
+      color: selected ? selectedBg : Colors.transparent,
       borderRadius: AppRadius.pillBorder,
       child: InkWell(
         onTap: onTap,
@@ -88,7 +91,7 @@ class _ModeTab extends StatelessWidget {
               Icon(
                 icon,
                 size: 17,
-                color: selected ? AppColors.onAccent : AppColors.sage,
+                color: selected ? selectedFg : AppColors.sage,
               ),
               const SizedBox(width: 6),
               Flexible(
@@ -97,7 +100,7 @@ class _ModeTab extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.labelLg(
-                    color: selected ? AppColors.onAccent : AppColors.sage,
+                    color: selected ? selectedFg : AppColors.sage,
                   ),
                 ),
               ),

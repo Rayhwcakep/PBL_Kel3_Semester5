@@ -8,6 +8,7 @@ import 'package:scout_ml/state/feature_catalog_provider.dart';
 import 'package:scout_ml/state/player_provider.dart';
 import 'package:scout_ml/state/scouting_provider.dart';
 import 'package:scout_ml/state/shortlist_provider.dart';
+import 'package:scout_ml/state/tactics_provider.dart';
 import 'package:scout_ml/state/theme_provider.dart';
 
 Widget _app() {
@@ -16,6 +17,7 @@ Widget _app() {
       ChangeNotifierProvider(create: (_) => PlayerProvider()),
       ChangeNotifierProvider(create: (_) => ScoutingProvider()),
       ChangeNotifierProvider(create: (_) => FeatureCatalogProvider()),
+      ChangeNotifierProvider(create: (_) => TacticsProvider()),
       ChangeNotifierProvider(create: (_) => ShortlistProvider()),
       ChangeNotifierProvider(create: (_) => CompareProvider()),
       ChangeNotifierProvider(create: (_) => ThemeProvider()),

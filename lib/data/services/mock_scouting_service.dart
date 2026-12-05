@@ -69,6 +69,10 @@ class MockScoutingService implements ScoutingService {
       if (filter.archetype != null && player.archetype != filter.archetype) {
         return false;
       }
+      if (filter.position != null) {
+        final labels = playerPositionMatches[filter.position];
+        if (labels == null || !labels.contains(player.position)) return false;
+      }
       if (filter.league != null &&
           !player.league.toLowerCase().contains(filter.league!.toLowerCase())) {
         return false;

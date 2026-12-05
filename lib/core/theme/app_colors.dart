@@ -33,6 +33,12 @@ class AppColors {
   static Color get sage => _p.sage;
   static Color get sageSoft => _p.sageSoft;
   static Color get lime => _p.lime;
+
+  /// Aksen hijau yang tetap terbaca sebagai teks/ikon di atas permukaan.
+  ///
+  /// Di tema gelap sama dengan [lime]; di tema terang memakai hijau tua
+  /// karena `lime` yang terang hampir hilang di atas kartu putih.
+  static Color get accentInk => _p.accentInk;
   static Color get onAccent => _p.onAccent;
   static Color get primaryFixed => _p.primaryFixed;
   static Color get secondaryFixed => _p.secondaryFixed;
@@ -55,7 +61,9 @@ class AppColors {
   static Color get cardBorder => _p.cardBorder;
 
   // --- Identitas pemain (A vs B) ----------------------------------------
-  static Color get playerA => lime;
+  /// Garis seri A: lime di tema gelap, hijau tua di tema terang agar
+  /// tetap terbaca di atas kartu putih.
+  static Color get playerA => isDark ? lime : accentInk;
   static Color get playerB => _p.playerB;
   static Color get playerAFill => _p.playerAFill;
   static Color get playerBFill => _p.playerBFill;
@@ -94,6 +102,7 @@ class AppColors {
     sage: Color(0xFFA8BFA2),
     sageSoft: Color(0xFF8DA687),
     lime: Color(0xFFC8F26C),
+    accentInk: Color(0xFFC8F26C),
     onAccent: Color(0xFF0A120B),
     primaryFixed: Color(0xFF22331F),
     secondaryFixed: Color(0xFF1E3A21),
@@ -169,38 +178,39 @@ class AppColors {
   // Palet terang
   // ======================================================================
   static const _Palette _light = _Palette(
-    canvas: Color(0xFFF2F7EA),
+    canvas: Color(0xFFF1F6EA),
     surface: Color(0xFFFFFFFF),
-    surfaceLow: Color(0xFFE9F1E1),
-    surfaceContainer: Color(0xFFE3ECDB),
-    surfaceHigh: Color(0xFFD7E3CE),
-    surfaceHighest: Color(0xFFC9D9BF),
-    ink: Color(0xFF10210F),
-    forest: Color(0xFF1E3A1F),
-    onForest: Color(0xFFF3F8EC),
-    onForestMuted: Color(0xFFC3D8BA),
-    sage: Color(0xFF4F6650),
-    sageSoft: Color(0xFF6C816C),
+    surfaceLow: Color(0xFFEAF1E1),
+    surfaceContainer: Color(0xFFE3EDDA),
+    surfaceHigh: Color(0xFFD6E4CB),
+    surfaceHighest: Color(0xFFC8DABD),
+    ink: Color(0xFF12210F),
+    forest: Color(0xFF1B3620),
+    onForest: Color(0xFFF4F9EE),
+    onForestMuted: Color(0xFFC6DABD),
+    sage: Color(0xFF486247),
+    sageSoft: Color(0xFF637A60),
     lime: Color(0xFFB9E85B),
-    onAccent: Color(0xFF0A120B),
-    primaryFixed: Color(0xFFDDEBCF),
-    secondaryFixed: Color(0xFFCFE4C9),
-    secondaryContainer: Color(0xFFE4EFDD),
-    onSurface: Color(0xFF172518),
-    onSurfaceVariant: Color(0xFF4E6250),
+    accentInk: Color(0xFF3D6B18),
+    onAccent: Color(0xFF10190B),
+    primaryFixed: Color(0xFFDEEFCD),
+    secondaryFixed: Color(0xFFD3E7C7),
+    secondaryContainer: Color(0xFFE7F0DE),
+    onSurface: Color(0xFF162416),
+    onSurfaceVariant: Color(0xFF4A5E48),
     error: Color(0xFFB3261E),
     errorContainer: Color(0xFFF9DEDC),
     success: Color(0xFF2E7D32),
     shapPositive: Color(0xFF2E7D32),
     shapNegative: Color(0xFFB3261E),
-    outline: Color(0xFF7C8E7C),
-    outlineVariant: Color(0xFFC9D6C3),
-    cardBorder: Color(0xFFD5E0CF),
-    playerB: Color(0xFF178C7A),
+    outline: Color(0xFF7B8D78),
+    outlineVariant: Color(0xFFC6D4BE),
+    cardBorder: Color(0xFFD3E0CA),
+    playerB: Color(0xFF0E7C6B),
     playerAFill: Color(0x2E9BCC3F),
     playerBFill: Color(0x4D2AA391),
     chartGrid: Color(0x1F10210F),
-    barLoser: Color(0xFFC2D0BB),
+    barLoser: Color(0xFFC0CEB8),
     verdictGradient: LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
@@ -209,12 +219,12 @@ class AppColors {
     forestGradient: LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
-      colors: [Color(0xFF2B4D2C), Color(0xFF1B341D)],
+      colors: [Color(0xFF2C5230), Color(0xFF1B341D)],
     ),
     bottomFade: LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
-      colors: [Color(0x00F2F7EA), Color(0xFFF2F7EA)],
+      colors: [Color(0x00F1F6EA), Color(0xFFF1F6EA)],
     ),
     accentGradient: LinearGradient(
       begin: Alignment.topLeft,
@@ -223,18 +233,24 @@ class AppColors {
     ),
     cardShadow: [
       BoxShadow(
-        color: Color(0x14000000),
-        blurRadius: 20,
-        offset: Offset(0, 8),
-        spreadRadius: -6,
+        color: Color(0x1A0F2A12),
+        blurRadius: 18,
+        offset: Offset(0, 6),
+        spreadRadius: -4,
       ),
     ],
     islandShadow: [
       BoxShadow(
-        color: Color(0x22000000),
-        blurRadius: 30,
-        offset: Offset(0, 14),
-        spreadRadius: -8,
+        color: Color(0x26000000),
+        blurRadius: 28,
+        offset: Offset(0, 12),
+        spreadRadius: -6,
+      ),
+      BoxShadow(
+        color: Color(0x149BCC3F),
+        blurRadius: 18,
+        offset: Offset(0, -2),
+        spreadRadius: -10,
       ),
     ],
     buttonShadow: [
@@ -263,6 +279,7 @@ class _Palette {
     required this.sage,
     required this.sageSoft,
     required this.lime,
+    required this.accentInk,
     required this.onAccent,
     required this.primaryFixed,
     required this.secondaryFixed,
@@ -304,6 +321,7 @@ class _Palette {
   final Color sage;
   final Color sageSoft;
   final Color lime;
+  final Color accentInk;
   final Color onAccent;
   final Color primaryFixed;
   final Color secondaryFixed;

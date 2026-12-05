@@ -92,7 +92,7 @@ class LoadingView extends StatelessWidget {
                 height: 14,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: AppColors.lime,
+                  color: AppColors.accentInk,
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),

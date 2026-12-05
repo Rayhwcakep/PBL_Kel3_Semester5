@@ -34,7 +34,8 @@ class PercentileBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final clamped = value.clamp(0, 100).toDouble();
-    final fill = fillColor ?? (_isHigh ? AppColors.lime : AppColors.sage);
+    final accent = AppColors.isDark ? AppColors.lime : AppColors.accentInk;
+    final fill = fillColor ?? (_isHigh ? accent : AppColors.sage);
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -88,10 +89,7 @@ class _LevelBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final normalized = level.toLowerCase();
     final (bg, fg) = switch (normalized) {
-      'high' =>
-        AppColors.isDark
-            ? (AppColors.primaryFixed, AppColors.lime)
-            : (AppColors.lime, AppColors.onAccent),
+      'high' => (AppColors.primaryFixed, AppColors.accentInk),
       'medium' => (AppColors.surfaceContainer, AppColors.sage),
       _ => (AppColors.surfaceHigh, AppColors.sageSoft),
     };

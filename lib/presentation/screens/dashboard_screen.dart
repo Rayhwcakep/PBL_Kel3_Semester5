@@ -32,13 +32,19 @@ class DashboardScreen extends StatefulWidget {
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> {
+class _DashboardScreenState extends State<DashboardScreen>
+    with SingleTickerProviderStateMixin {
   String _positionGroup = 'FW';
   final _searchController = TextEditingController();
+  late final AnimationController _intro;
 
   @override
   void initState() {
     super.initState();
+    _intro = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
+    )..forward();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final provider = context.read<PlayerProvider>();
       if (provider.players.isEmpty) provider.loadPlayers();
@@ -47,8 +53,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   void dispose() {
+    _intro.dispose();
     _searchController.dispose();
     super.dispose();
+  }
+
+  /// Membungkus bagian beranda dengan animasi muncul (fade + naik halus).
+  Widget _reveal(Widget child, double start, double end) {
+    final animation = CurvedAnimation(
+      parent: _intro,
+      curve: Interval(start, end, curve: Curves.easeOutCubic),
+    );
+    return FadeTransition(
+      opacity: animation,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.035),
+          end: Offset.zero,
+        ).animate(animation),
+        child: child,
+      ),
+    );
   }
 
   @override
@@ -62,78 +87,103 @@ class _DashboardScreenState extends State<DashboardScreen> {
       body: SafeArea(
         bottom: false,
         child: RefreshIndicator(
-          color: AppColors.lime,
+          color: AppColors.accentInk,
           onRefresh: players.loadPlayers,
           child: ListView(
             padding: const EdgeInsets.only(bottom: AppSpacing.navClearance),
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.margin,
-                  AppSpacing.md,
-                  AppSpacing.margin,
-                  AppSpacing.md,
-                ),
-                child: CanvasBackground(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ScreenHeader(
-                        title: 'Home',
-                        brand: 'Scoutify',
-                        actions: [
-                          CircleIconButton(
-                            icon: theme.isDark
-                                ? Icons.light_mode_outlined
-                                : Icons.dark_mode_outlined,
-                            onPressed: () =>
-                                context.read<ThemeProvider>().toggle(),
-                          ),
-                          CircleIconButton(
-                            icon: Icons.notifications_none,
-                            onPressed: () =>
-                                _showNotifications(context, shortlist.count),
-                          ),
-                          _ProfileDot(
-                            initials: 'SC',
-                            onTap: () => _openProfile(context),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      const GreetingHeader(
-                        greeting: 'Hello, Scout',
-                        subtitle: 'Find your next signing',
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      SearchPill(
-                        controller: _searchController,
-                        hint: 'Cari pemain atau klub...',
-                        onSubmitted: _submitSearch,
-                        onFilterTap: () => _openTactic(context),
-                      ),
-                    ],
+              _reveal(
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.margin,
+                    AppSpacing.md,
+                    AppSpacing.margin,
+                    AppSpacing.md,
+                  ),
+                  child: CanvasBackground(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ScreenHeader(
+                          title: 'Home',
+                          brand: 'Scoutify',
+                          actions: [
+                            CircleIconButton(
+                              icon: theme.isDark
+                                  ? Icons.light_mode_outlined
+                                  : Icons.dark_mode_outlined,
+                              onPressed: () =>
+                                  context.read<ThemeProvider>().toggle(),
+                            ),
+                            CircleIconButton(
+                              icon: Icons.notifications_none,
+                              onPressed: () =>
+                                  _showNotifications(context, shortlist.count),
+                            ),
+                            _ProfileDot(
+                              initials: 'SC',
+                              onTap: () => _openProfile(context),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        const GreetingHeader(
+                          greeting: 'Hello, Scout',
+                          subtitle: 'Find your next signing',
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        SearchPill(
+                          controller: _searchController,
+                          hint: 'Cari pemain atau klub...',
+                          onSubmitted: _submitSearch,
+                          onFilterTap: () => _openTactic(context),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
+                0,
+                0.45,
               ),
-              _SummaryRow(players: players, shortlistCount: shortlist.count),
-              const SizedBox(height: AppSpacing.lg),
-              _QuickActions(
-                onTactic: () => _openTactic(context),
-                onSimilar: () => _openSimilar(context),
-                onCompare: () => _openCompare(context),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              _RisingValue(players: players.risingValue),
-              const SizedBox(height: AppSpacing.lg),
-              _TopPerformers(
-                players: players,
-                positionGroup: _positionGroup,
-                onGroupChanged: (value) =>
-                    setState(() => _positionGroup = value),
+              _reveal(
+                _SummaryRow(
+                  players: players,
+                  shortlistCount: shortlist.count,
+                ),
+                0.08,
+                0.5,
               ),
               const SizedBox(height: AppSpacing.lg),
-              _ShortlistSummary(shortlist: shortlist.players),
+              _reveal(const _PitchMomentCard(), 0.14, 0.58),
+              const SizedBox(height: AppSpacing.lg),
+              _reveal(
+                _QuickActions(
+                  onTactic: () => _openTactic(context),
+                  onSimilar: () => _openSimilar(context),
+                  onCompare: () => _openCompare(context),
+                ),
+                0.2,
+                0.66,
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              _reveal(_RisingValue(players: players.risingValue), 0.3, 0.76),
+              const SizedBox(height: AppSpacing.lg),
+              _reveal(
+                _TopPerformers(
+                  players: players,
+                  positionGroup: _positionGroup,
+                  onGroupChanged: (value) =>
+                      setState(() => _positionGroup = value),
+                ),
+                0.4,
+                0.86,
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              _reveal(
+                _ShortlistSummary(shortlist: shortlist.players),
+                0.5,
+                0.96,
+              ),
             ],
           ),
         ),
@@ -265,7 +315,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: AppColors.lime, size: 22),
+          Icon(icon, color: AppColors.accentInk, size: 22),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
@@ -275,7 +325,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: AppTypography.bodySm(color: AppColors.onForestMuted),
+                  style: AppTypography.bodySm(color: AppColors.sageSoft),
                 ),
               ],
             ),
@@ -313,6 +363,168 @@ class _ProfileDot extends StatelessWidget {
       ),
     );
   }
+}
+
+class _PitchMomentCard extends StatelessWidget {
+  const _PitchMomentCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.margin),
+      child: Container(
+        height: 164,
+        decoration: BoxDecoration(
+          gradient: AppColors.forestGradient,
+          borderRadius: AppRadius.cardBorder,
+          border: Border.all(color: AppColors.lime.withValues(alpha: 0.18)),
+          boxShadow: AppColors.cardShadow,
+        ),
+        child: ClipRRect(
+          borderRadius: AppRadius.cardBorder,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: CustomPaint(painter: const _PitchLinesPainter()),
+              ),
+              Positioned.fill(
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: 1),
+                  duration: const Duration(milliseconds: 1400),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, value, child) {
+                    return Align(
+                      alignment: Alignment(-1.0 + 1.55 * value, 0.18),
+                      child: child,
+                    );
+                  },
+                  child: Container(
+                    width: 46,
+                    height: 46,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: AppColors.lime.withValues(alpha: 0.12),
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.lime.withValues(alpha: 0.28),
+                          blurRadius: 22,
+                          spreadRadius: 2,
+                        ),
+                      ],
+                    ),
+                    child: Icon(
+                      Icons.sports_soccer,
+                      size: 28,
+                      color: AppColors.lime,
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 18,
+                right: 18,
+                bottom: 16,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.stadium_outlined,
+                          size: 14,
+                          color: AppColors.lime,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'PITCH IQ',
+                          style: AppTypography.overline(
+                            color: AppColors.lime,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Peta Peran Lapangan',
+                      style: AppTypography.titleLg(color: AppColors.onForest),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Pilih posisi dulu, lalu cocokkan peran taktik yang wajar untuk posisi itu.',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.bodySm(
+                        color: AppColors.onForestMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Garis lapangan tipis sebagai latar kartu "Peta Peran Lapangan".
+class _PitchLinesPainter extends CustomPainter {
+  const _PitchLinesPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..color = Colors.white.withValues(alpha: 0.16);
+
+    const inset = 12.0;
+    final field = Rect.fromLTWH(
+      inset,
+      inset,
+      size.width - inset * 2,
+      size.height - inset * 2,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(field, const Radius.circular(14)),
+      paint,
+    );
+
+    // Garis tengah dan lingkaran tengah.
+    canvas.drawLine(
+      Offset(size.width / 2, inset),
+      Offset(size.width / 2, size.height - inset),
+      paint,
+    );
+    canvas.drawCircle(
+      Offset(size.width / 2, size.height / 2),
+      size.height * 0.2,
+      paint,
+    );
+
+    // Kotak penalti kiri dan kanan.
+    final boxWidth = size.width * 0.13;
+    final boxHeight = size.height * 0.5;
+    final boxTop = (size.height - boxHeight) / 2;
+    canvas.drawRect(
+      Rect.fromLTWH(inset, boxTop, boxWidth, boxHeight),
+      paint,
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(
+        size.width - inset - boxWidth,
+        boxTop,
+        boxWidth,
+        boxHeight,
+      ),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _PitchLinesPainter oldDelegate) => false;
 }
 
 class _SummaryRow extends StatelessWidget {
@@ -600,7 +812,7 @@ class _ShortlistSummary extends StatelessWidget {
                         Text(
                           'Tandai pemain dari hasil scouting untuk memantau mereka.',
                           style: AppTypography.bodySm(
-                            color: AppColors.onForestMuted,
+                            color: AppColors.sageSoft,
                           ),
                         ),
                       ],
@@ -698,7 +910,7 @@ class _ShortlistPlayerCardState extends State<_ShortlistPlayerCard> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: AppTypography.bodySm(
-                                color: AppColors.onForestMuted,
+                                color: AppColors.sageSoft,
                               ),
                             ),
                           ],
@@ -711,7 +923,7 @@ class _ShortlistPlayerCardState extends State<_ShortlistPlayerCard> {
                     children: [
                       Text(
                         player.marketValueLabel,
-                        style: AppTypography.titleMd(color: AppColors.lime),
+                        style: AppTypography.titleMd(color: AppColors.accentInk),
                       ),
                       TrendBadge(percent: player.trendPercent),
                     ],

@@ -386,14 +386,20 @@ class _ProfileRadarCard extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.compare_arrows, size: 18, color: AppColors.lime),
+                    Icon(
+                      Icons.compare_arrows,
+                      size: 18,
+                      color: AppColors.accentInk,
+                    ),
                     const SizedBox(width: AppSpacing.sm),
                     Flexible(
                       child: Text(
                         'Compare with another player',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTypography.labelLg(color: AppColors.lime),
+                        style: AppTypography.labelLg(
+                          color: AppColors.accentInk,
+                        ),
                       ),
                     ),
                   ],
@@ -673,7 +679,7 @@ class _AiDossierCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.auto_awesome, size: 18, color: AppColors.lime),
+              Icon(Icons.auto_awesome, size: 18, color: AppColors.accentInk),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(

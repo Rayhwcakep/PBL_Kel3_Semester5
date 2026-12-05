@@ -88,10 +88,10 @@ class _ShapContributionChartState extends State<ShapContributionChart> {
               icon: const Icon(Icons.unfold_more, size: 16),
               label: Text(
                 'Tampilkan $remaining fitur lain',
-                style: AppTypography.labelMd(color: AppColors.lime),
+                style: AppTypography.labelMd(color: AppColors.accentInk),
               ),
               style: TextButton.styleFrom(
-                foregroundColor: AppColors.lime,
+                foregroundColor: AppColors.accentInk,
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.sm,
                   vertical: AppSpacing.xs,
@@ -109,10 +109,10 @@ class _ShapContributionChartState extends State<ShapContributionChart> {
               icon: const Icon(Icons.unfold_less, size: 16),
               label: Text(
                 'Ringkas daftar',
-                style: AppTypography.labelMd(color: AppColors.lime),
+                style: AppTypography.labelMd(color: AppColors.accentInk),
               ),
               style: TextButton.styleFrom(
-                foregroundColor: AppColors.lime,
+                foregroundColor: AppColors.accentInk,
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.sm,
                   vertical: AppSpacing.xs,
