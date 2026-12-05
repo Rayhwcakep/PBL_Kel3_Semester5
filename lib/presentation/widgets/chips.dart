@@ -134,7 +134,14 @@ class MetricBadge extends StatelessWidget {
             Icon(icon, size: 13, color: fg),
             const SizedBox(width: 4),
           ],
-          Text(label, style: AppTypography.labelMd(color: fg)),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.labelMd(color: fg),
+            ),
+          ),
         ],
       ),
     );

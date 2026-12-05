@@ -648,7 +648,15 @@ class _SearchEnvelope extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Player Age', style: AppTypography.titleMd()),
+              Expanded(
+                child: Text(
+                  'Player Age',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.titleMd(),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
               Text(
                 '${ageRange.start.round()} - ${ageRange.end.round()} yrs',
                 style: AppTypography.statMd().copyWith(fontSize: 20),
@@ -672,10 +680,15 @@ class _SearchEnvelope extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Maximum Transfer Valuation',
-                style: AppTypography.titleMd(),
+              Expanded(
+                child: Text(
+                  'Maximum Transfer Valuation',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.titleMd(),
+                ),
               ),
+              const SizedBox(width: AppSpacing.sm),
               MetricBadge(label: '€${maxValue.toStringAsFixed(0)}M'),
             ],
           ),
@@ -691,7 +704,15 @@ class _SearchEnvelope extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('€0M (Free agent)', style: AppTypography.labelMd()),
+              Expanded(
+                child: Text(
+                  '€0M (Free agent)',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.labelMd(),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
               Text('Cap: €150M', style: AppTypography.labelMd()),
             ],
           ),
@@ -744,10 +765,12 @@ class _IndexMatchPreview extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     MetricBadge(label: option.archetype.label),
-                    const SizedBox(width: 6),
                     Text(
                       'Pencarian KNN',
                       style: AppTypography.bodySm(color: AppColors.sage),
