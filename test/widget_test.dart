@@ -41,6 +41,38 @@ void main() {
     expect(find.text('Find by Tactic'), findsWidgets);
   });
 
+  testWidgets('Beranda memakai angka ringkasan, bukan jumlah pemain termuat', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          // Halaman pertama hanya 5 pemain; angka total harus tetap dari
+          // `GET /meta/summary` (12 pemain contoh).
+          ChangeNotifierProvider(create: (_) => PlayerProvider(pageSize: 5)),
+          ChangeNotifierProvider(create: (_) => ScoutingProvider()),
+          ChangeNotifierProvider(create: (_) => FeatureCatalogProvider()),
+          ChangeNotifierProvider(create: (_) => TacticsProvider()),
+          ChangeNotifierProvider(create: (_) => ShortlistProvider()),
+          ChangeNotifierProvider(create: (_) => CompareProvider()),
+          ChangeNotifierProvider(create: (_) => ThemeProvider()),
+        ],
+        child: const ScoutApp(),
+      ),
+    );
+
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text('12'), findsWidgets);
+    expect(find.text('Leagues 2025/26'), findsOneWidget);
+  });
+
   testWidgets('Tombol tema mengganti mode gelap ke terang', (tester) async {
     await tester.pumpWidget(
       MultiProvider(

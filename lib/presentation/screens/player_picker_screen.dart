@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -5,6 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 import '../../data/models/player.dart';
+import '../../data/models/player_query.dart';
 import '../../state/player_provider.dart';
 import '../widgets/app_bars.dart';
 import '../widgets/chips.dart';
@@ -41,6 +44,13 @@ class PlayerPickerScreen extends StatefulWidget {
 class _PlayerPickerScreenState extends State<PlayerPickerScreen> {
   final _searchController = TextEditingController();
   String _query = '';
+  Timer? _debounce;
+
+  /// Hasil pencarian dari backend; `null` berarti memakai daftar yang sudah
+  /// termuat di [PlayerProvider].
+  List<Player>? _remoteResults;
+  bool _isSearching = false;
+  int _requestId = 0;
 
   @override
   void initState() {
@@ -50,13 +60,53 @@ class _PlayerPickerScreenState extends State<PlayerPickerScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final provider = context.read<PlayerProvider>();
       if (provider.players.isEmpty) provider.loadPlayers();
+      // Daftar pemain dimuat bertahap, jadi kata kunci awal dicari langsung
+      // ke backend agar hasilnya tidak terbatas pada halaman pertama.
+      if (_query.trim().isNotEmpty) _search(_query);
     });
   }
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _searchController.dispose();
     super.dispose();
+  }
+
+  /// Mencari pemain lewat backend (`GET /players?search=...`).
+  void _onSearchChanged(String value) {
+    setState(() => _query = value);
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), () => _search(value));
+  }
+
+  Future<void> _search(String value) async {
+    final keyword = value.trim();
+    final requestId = ++_requestId;
+
+    if (keyword.isEmpty) {
+      setState(() {
+        _remoteResults = null;
+        _isSearching = false;
+      });
+      return;
+    }
+
+    setState(() => _isSearching = true);
+
+    try {
+      final results = await context.read<PlayerProvider>().searchPlayers(
+        PlayerQuery(search: keyword, limit: 30),
+      );
+      if (!mounted || requestId != _requestId) return;
+      setState(() {
+        _remoteResults = results;
+        _isSearching = false;
+      });
+    } catch (_) {
+      if (!mounted || requestId != _requestId) return;
+      setState(() => _isSearching = false);
+    }
   }
 
   @override
@@ -93,7 +143,7 @@ class _PlayerPickerScreenState extends State<PlayerPickerScreen> {
                   SearchPill(
                     controller: _searchController,
                     hint: 'Cari nama, klub, atau posisi...',
-                    onChanged: (value) => setState(() => _query = value),
+                    onChanged: _onSearchChanged,
                   ),
                 ],
               ),
@@ -110,14 +160,22 @@ class _PlayerPickerScreenState extends State<PlayerPickerScreen> {
       return const LoadingView(message: 'Memuat daftar pemain...');
     }
 
-    final filtered = provider.players.where((player) {
-      if (_query.isEmpty) return true;
-      final q = _query.toLowerCase();
-      return player.name.toLowerCase().contains(q) ||
-          player.club.toLowerCase().contains(q) ||
-          player.position.toLowerCase().contains(q) ||
-          player.league.toLowerCase().contains(q);
-    }).toList();
+    if (_isSearching && _remoteResults == null) {
+      return const LoadingView(message: 'Mencari pemain...');
+    }
+
+    // Hasil pencarian backend dipakai apa adanya; tanpa kata kunci, daftar
+    // yang sudah termuat disaring lokal seperti sebelumnya.
+    final filtered =
+        _remoteResults ??
+        provider.players.where((player) {
+          if (_query.isEmpty) return true;
+          final q = _query.toLowerCase();
+          return player.name.toLowerCase().contains(q) ||
+              player.club.toLowerCase().contains(q) ||
+              player.position.toLowerCase().contains(q) ||
+              player.league.toLowerCase().contains(q);
+        }).toList();
 
     if (filtered.isEmpty) {
       return const EmptyStateView(

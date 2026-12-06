@@ -6,6 +6,7 @@ import '../models/explain_response.dart';
 import '../models/feature_catalog.dart';
 import '../models/player.dart';
 import '../models/player_query.dart';
+import '../models/player_summary.dart';
 import '../models/scout_response.dart';
 import '../models/scouting_criteria.dart';
 import '../models/tactics_catalog.dart';
@@ -32,6 +33,9 @@ class ScoutingRepository {
 
   Future<List<Player>> getPlayers({PlayerQuery? filter}) =>
       _service.fetchPlayers(filter: filter);
+
+  /// Angka ringkas dataset (`GET /meta/summary`).
+  Future<PlayerSummary> getSummary() => _service.fetchSummary();
 
   Future<Player> getPlayer(String id) => _service.fetchPlayer(id);
 

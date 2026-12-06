@@ -10,6 +10,7 @@ import '../models/feature_contribution.dart';
 import '../models/player.dart';
 import '../models/player_feature.dart';
 import '../models/player_query.dart';
+import '../models/player_summary.dart';
 import '../models/scout_response.dart';
 import '../models/scouting_criteria.dart';
 import '../models/scouting_result.dart';
@@ -106,6 +107,19 @@ class MockScoutingService implements ScoutingService {
   Future<Player> fetchPlayer(String id) async {
     await Future<void>.delayed(latency);
     return mockPlayers.firstWhere((player) => player.id == id);
+  }
+
+  @override
+  Future<PlayerSummary> fetchSummary() async {
+    await Future<void>.delayed(latency);
+    final leagues =
+        mockPlayers.map((player) => player.league).toSet().toList()..sort();
+    return PlayerSummary(
+      totalPlayers: mockPlayers.length,
+      leagueCount: leagues.length,
+      leagues: leagues,
+      season: '2025/26',
+    );
   }
 
   @override

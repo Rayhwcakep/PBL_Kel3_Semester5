@@ -78,4 +78,58 @@ void main() {
       greaterThan(1),
     );
   });
+
+  group('Pemuatan bertahap', () {
+    PlayerProvider paged() => PlayerProvider(
+      repository: ScoutingRepository(
+        service: MockScoutingService(latency: Duration.zero),
+      ),
+      pageSize: 5,
+    );
+
+    test('loadPlayers hanya mengambil halaman pertama', () async {
+      final provider = paged();
+
+      await provider.loadPlayers();
+
+      expect(provider.players.length, 5);
+      expect(provider.hasMore, isTrue);
+    });
+
+    test('loadMore menambah halaman tanpa duplikat', () async {
+      final provider = paged();
+      await provider.loadPlayers();
+
+      await provider.loadMore();
+
+      expect(provider.players.length, 10);
+      expect(provider.players.map((p) => p.id).toSet().length, 10);
+    });
+
+    test('loadMore berhenti saat seluruh dataset sudah termuat', () async {
+      final provider = paged();
+      await provider.loadPlayers();
+
+      while (provider.hasMore) {
+        await provider.loadMore();
+      }
+
+      expect(provider.players.length, mockPlayers.length);
+      expect(provider.hasMore, isFalse);
+    });
+  });
+
+  test('loadSummary membaca total pemain dan jumlah liga', () async {
+    final provider = _provider();
+    expect(provider.summary, isNull);
+
+    await provider.loadSummary();
+
+    final summary = provider.summary!;
+    expect(summary.totalPlayers, mockPlayers.length);
+    expect(
+      summary.leagueCount,
+      mockPlayers.map((p) => p.league).toSet().length,
+    );
+  });
 }

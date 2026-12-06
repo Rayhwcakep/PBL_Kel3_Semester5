@@ -162,6 +162,24 @@ void main() {
     expect(adapter.requests.single.queryParameters, isEmpty);
   });
 
+  test('fetchSummary memanggil /meta/summary dan membaca angkanya', () async {
+    final (service, adapter) = _service(
+      (_) => {
+        'total_players': 1999,
+        'league_count': 5,
+        'leagues': ['Serie A', 'La Liga'],
+        'season': '2025/26',
+      },
+    );
+
+    final summary = await service.fetchSummary();
+
+    expect(adapter.requests.single.path, '/meta/summary');
+    expect(summary.totalPlayers, 1999);
+    expect(summary.leagueCount, 5);
+    expect(summary.season, '2025/26');
+  });
+
   test('explain memanggil /players/{id}/explain dan membaca hasilnya', () async {
     final (service, adapter) = _service(
       (_) => {

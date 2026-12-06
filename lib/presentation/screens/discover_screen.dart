@@ -133,7 +133,11 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     });
 
     try {
-      final results = await context.read<PlayerProvider>().searchPlayers(query);
+      // Filter boleh memuat seluruh dataset (bukan hanya halaman pertama
+      // beranda) supaya jumlah hasil dan daftarnya lengkap.
+      final results = await context.read<PlayerProvider>().searchPlayers(
+        query.paged(offset: 0, limit: playerQueryMaxLimit),
+      );
       if (!mounted || requestId != _filterRequestId) return;
       setState(() {
         _browseResults = results;

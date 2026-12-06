@@ -36,6 +36,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     with SingleTickerProviderStateMixin {
   String _positionGroup = 'FW';
   final _searchController = TextEditingController();
+  final _scrollController = ScrollController();
   late final AnimationController _intro;
 
   @override
@@ -45,17 +46,36 @@ class _DashboardScreenState extends State<DashboardScreen>
       vsync: this,
       duration: const Duration(milliseconds: 1100),
     )..forward();
+    _scrollController.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final provider = context.read<PlayerProvider>();
       if (provider.players.isEmpty) provider.loadPlayers();
+      if (provider.summary == null) provider.loadSummary();
     });
   }
 
   @override
   void dispose() {
     _intro.dispose();
+    _scrollController.dispose();
     _searchController.dispose();
     super.dispose();
+  }
+
+  /// Menambah halaman pemain berikutnya saat pengguna mendekati dasar daftar.
+  ///
+  /// Daftar dimuat bertahap (300 pemain per halaman) supaya beranda tidak
+  /// mengunduh seluruh dataset pada pembukaan pertama.
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (position.pixels < position.maxScrollExtent - 240) return;
+    context.read<PlayerProvider>().loadMore();
+  }
+
+  Future<void> _refresh() async {
+    final provider = context.read<PlayerProvider>();
+    await Future.wait([provider.loadPlayers(), provider.loadSummary()]);
   }
 
   /// Membungkus bagian beranda dengan animasi muncul (fade + naik halus).
@@ -88,8 +108,9 @@ class _DashboardScreenState extends State<DashboardScreen>
         bottom: false,
         child: RefreshIndicator(
           color: AppColors.accentInk,
-          onRefresh: players.loadPlayers,
+          onRefresh: _refresh,
           child: ListView(
+            controller: _scrollController,
             padding: const EdgeInsets.only(bottom: AppSpacing.navClearance),
             children: [
               _reveal(
@@ -535,8 +556,12 @@ class _SummaryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final total = players.players.isEmpty ? 1999 : players.players.length;
-    final leagues = players.leagues.length;
+    final summary = players.summary;
+    // Angka diambil dari ringkasan backend, bukan dari jumlah pemain yang
+    // sudah termuat, karena daftar dimuat bertahap per 300 pemain.
+    final total = summary?.totalPlayers ?? players.players.length;
+    final leagues = summary?.leagueCount ?? players.leagues.length;
+    final season = summary?.season ?? '';
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.margin),
@@ -545,7 +570,7 @@ class _SummaryRow extends StatelessWidget {
           Expanded(
             child: SummaryMetricCard(
               label: 'Database',
-              value: _compact(total),
+              value: total == 0 ? '—' : _compact(total),
               caption: 'Analyzed',
             ),
           ),
@@ -553,8 +578,8 @@ class _SummaryRow extends StatelessWidget {
           Expanded(
             child: SummaryMetricCard(
               label: 'Tier 1',
-              value: leagues == 0 ? '5' : '$leagues',
-              caption: 'Leagues 25/26',
+              value: leagues == 0 ? '—' : '$leagues',
+              caption: season.isEmpty ? 'Leagues' : 'Leagues $season',
             ),
           ),
           const SizedBox(width: AppSpacing.sm),

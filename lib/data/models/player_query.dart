@@ -38,6 +38,11 @@ const Map<String, List<String>> playerPositionMatches = {
   'GK': ['Goalkeeper'],
 };
 
+/// Batas atas `limit` pada `GET /players` (sama dengan `MAX_PAGE_SIZE` di
+/// `backend/app/api/routes/players.py`). Layar yang butuh seluruh dataset,
+/// mis. filter Discover, memakai angka ini.
+const int playerQueryMaxLimit = 2000;
+
 /// Filter dan paginasi untuk `GET /players`.
 ///
 /// Nama parameter mengikuti backend (`app/api/routes/players.py`) supaya
@@ -100,6 +105,22 @@ class PlayerQuery {
     'offset': offset,
     'limit': limit,
   };
+
+  /// Salinan filter ini dengan halaman tertentu.
+  ///
+  /// Dipakai [PlayerProvider] untuk memuat daftar bertahap: filter tetap,
+  /// hanya `offset` dan `limit` yang berubah.
+  PlayerQuery paged({required int offset, required int limit}) => PlayerQuery(
+    archetype: archetype,
+    position: position,
+    league: league,
+    minAge: minAge,
+    maxAge: maxAge,
+    maxValueEur: maxValueEur,
+    search: search,
+    offset: offset,
+    limit: limit,
+  );
 
   PlayerQuery copyWith({
     String? position,

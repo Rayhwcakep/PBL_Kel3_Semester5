@@ -112,6 +112,41 @@ def test_filter_players_ditaati(client: TestClient):
     assert all(player["market_value_eur"] <= 5_000_000 for player in with_value)
 
 
+def test_players_limit_bawaan_hemat_kuota(client: TestClient):
+    response = client.get(f"{PREFIX}/players")
+    body = response.json()
+
+    assert body["total"] == 1999
+    assert body["limit"] == 300
+    assert body["count"] == 300
+    # Kriteria kartu: respons awal beranda di bawah 300 KB.
+    assert len(response.content) < 300_000
+
+
+def test_players_halaman_berikutnya_tidak_berulang(client: TestClient):
+    first = client.get(f"{PREFIX}/players", params={"offset": 0}).json()["players"]
+    second = client.get(f"{PREFIX}/players", params={"offset": 300}).json()["players"]
+
+    assert len(first) == 300
+    assert len(second) == 300
+    assert not ({p["id"] for p in first} & {p["id"] for p in second})
+
+
+def test_players_limit_besar_untuk_seluruh_dataset(client: TestClient):
+    body = client.get(f"{PREFIX}/players", params={"limit": 2000}).json()
+    assert body["count"] == 1999
+    assert body["total"] == 1999
+
+
+def test_meta_summary_sama_dengan_dataset(client: TestClient):
+    body = client.get(f"{PREFIX}/meta/summary").json()
+
+    assert body["total_players"] == 1999
+    assert body["league_count"] == 5
+    assert len(body["leagues"]) == 5
+    assert body["season"] == "2025/26"
+
+
 def test_detail_pemain_membawa_konteks_model(client: TestClient):
     player = _search(client, "haaland")
     detail = client.get(f"{PREFIX}/players/{player['id']}").json()
