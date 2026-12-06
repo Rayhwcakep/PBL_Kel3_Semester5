@@ -79,6 +79,7 @@ class PlayerExplain {
     this.strengths = const [],
     this.weaknesses = const [],
     this.context = const [],
+    this.reliabilityNote = '',
   });
 
   final Player player;
@@ -95,6 +96,10 @@ class PlayerExplain {
   /// Ringkasan satu paragraf siap tampil.
   final String summary;
 
+  /// Satu kalimat biasa tentang seberapa bisa diandalkan penilaian ini.
+  /// Menggantikan angka R² agar mudah dipahami pelatih.
+  final String reliabilityNote;
+
   factory PlayerExplain.fromJson(Map<String, dynamic> json) {
     List<ExplainContribution> rows(Object? raw) => [
       for (final item in asJsonList(raw)) ExplainContribution.fromJson(item),
@@ -106,6 +111,7 @@ class PlayerExplain {
       weaknesses: rows(json['weaknesses']),
       context: rows(json['context']),
       summary: asString(json['summary']),
+      reliabilityNote: asString(json['reliability_note']),
     );
   }
 }

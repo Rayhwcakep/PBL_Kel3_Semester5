@@ -61,6 +61,15 @@ void main() {
       expect(find.textContaining('FIT '), findsNothing);
     });
 
+    testWidgets('alasan kandidat tidak memakai istilah Menutup/Mengorbankan', (
+      tester,
+    ) async {
+      await pumpBestFit(tester);
+
+      expect(find.textContaining('Menutup'), findsNothing);
+      expect(find.textContaining('Mengorbankan'), findsNothing);
+    });
+
     testWidgets('tombol dari Player Dossier membuka layar Best Fit', (
       tester,
     ) async {

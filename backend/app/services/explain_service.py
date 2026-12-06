@@ -21,6 +21,67 @@ import shap
 
 from app.services.model_registry import ModelRegistry
 
+#: Frasa kelebihan dalam bahasa pelatih. Dipakai untuk kalimat
+#: "paling kuat dalam ..." pada ringkasan.
+_STRENGTH_PHRASE: dict[str, str] = {
+    "npg_p90": "mencetak gol tanpa penalti",
+    "ast_p90": "memberi assist",
+    "sh_p90": "melepas tembakan",
+    "sot_p90": "menembak ke arah gawang",
+    "crs_p90": "mengirim umpan silang",
+    "int_p90": "memotong bola",
+    "tklw_p90": "merebut bola",
+    "fls_p90": "menjaga disiplin tanpa pelanggaran",
+    "fld_p90": "mencari pelanggaran lawan",
+    "off_p90": "menjaga garis offside",
+    "save_pct": "menyelamatkan tembakan",
+    "ga_p90": "menjaga gawang dari kebobolan",
+    "cs_pct": "mencatat clean sheet",
+    "saves_p90": "melakukan penyelamatan",
+}
+
+#: Frasa kekurangan. Ditulis sebagai hal yang perlu dilatih, bukan angka.
+_WEAKNESS_PHRASE: dict[str, str] = {
+    "npg_p90": "ketajaman mencetak gol",
+    "ast_p90": "umpan terakhir ke rekan",
+    "sh_p90": "keberanian melepas tembakan",
+    "sot_p90": "akurasi tembakan",
+    "crs_p90": "kualitas umpan silang",
+    "int_p90": "membaca dan memotong bola",
+    "tklw_p90": "kemampuan merebut bola",
+    "fls_p90": "disiplin agar tidak mudah membuat pelanggaran",
+    "fld_p90": "kemampuan menarik pelanggaran lawan",
+    "off_p90": "disiplin menjaga garis offside",
+    "save_pct": "konsistensi penyelamatan",
+    "ga_p90": "ketahanan gawang dari kebobolan",
+    "cs_pct": "kemampuan menjaga clean sheet",
+    "saves_p90": "frekuensi penyelamatan",
+}
+
+#: Kalimat penutup per posisi: untuk tim seperti apa pemain ini berguna.
+_ROLE_FIT: dict[str, str] = {
+    "GK": "Cocok untuk tim yang butuh kiper yang tenang di bawah tekanan.",
+    "CB": "Cocok untuk tim yang butuh bek yang kuat dalam duel dan membaca serangan.",
+    "FB": "Cocok untuk tim yang bermain melebar dan butuh bek sayap aktif.",
+    "DM": "Cocok untuk tim yang butuh penyeimbang di depan pertahanan.",
+    "CM": "Cocok untuk tim yang butuh pengatur tempo di tengah lapangan.",
+    "AM": "Cocok untuk tim yang butuh kreator di belakang striker.",
+    "W": "Cocok untuk tim yang menyerang lewat sayap.",
+    "ST": "Cocok untuk tim yang butuh penyelesai di kotak penalti.",
+}
+
+#: Satu kalimat pengganti angka R² pada ringkasan.
+_RELIABILITY_NOTE: dict[str, str] = {
+    "baik": "Penilaian ini berasal dari data statistik dan perkiraan nilai pasar, "
+    "dengan kepercayaan yang tinggi.",
+    "cukup": "Penilaian ini berasal dari data statistik dan perkiraan nilai pasar, "
+    "dengan kepercayaan yang sedang.",
+}
+_DEFAULT_RELIABILITY_NOTE = (
+    "Penilaian ini berasal dari data statistik dan perkiraan nilai pasar, "
+    "dengan kepercayaan yang masih terbatas."
+)
+
 
 class ExplainService:
     """Menyimpan explainer per arketipe dan menghitung tabel penilaian."""
@@ -151,6 +212,11 @@ class ExplainService:
             "weaknesses": weaknesses,
             "context": self.context(player),
             "summary": self._summary(player, strengths, weaknesses),
+            "reliability_note": (
+                _RELIABILITY_NOTE.get(value.reliability, _DEFAULT_RELIABILITY_NOTE)
+                if value
+                else _DEFAULT_RELIABILITY_NOTE
+            ),
         }
 
     def _summary(
@@ -159,27 +225,40 @@ class ExplainService:
         strengths: list[dict[str, Any]],
         weaknesses: list[dict[str, Any]],
     ) -> str:
+        """Ringkasan 2-3 kalimat dengan bahasa pelatih, maksimal ~45 kata.
+
+        Angka persen dan istilah model sengaja tidak dipakai; pembaca hanya
+        perlu tahu apa yang menonjol dan untuk tim seperti apa pemain ini.
+        """
         model = self.registry.model_for(player)
-        metadata = self.metadata
-        value = model.value
+        name = player["name"]
 
-        def format_part(rows: list[dict[str, Any]]) -> str:
-            if not rows:
-                return "tidak ada yang menonjol"
-            return ", ".join(f"{row['label']} ({row['effect_pct']:+.0f}%)" for row in rows[:2])
+        def phrase(row: dict[str, Any], table: dict[str, str]) -> str:
+            return table.get(row["feature"], row["label"].lower())
 
-        value_eur = player.get("market_value_eur")
-        value_text = f"€{value_eur / 1e6:.1f} jt" if value_eur else "nilai pasar tidak tersedia"
-        age = player.get("age")
-        age_text = f"{age:.0f} tahun" if age else "umur tidak diketahui"
+        def join(items: list[str]) -> str:
+            if len(items) == 1:
+                return items[0]
+            if len(items) == 2:
+                return f"{items[0]} dan {items[1]}"
+            return f"{', '.join(items[:-1])}, dan {items[-1]}"
 
-        return (
-            f"{player['name']} ({metadata.archetype_label(model.key)}, {age_text}, {value_text}). "
-            f"Kelebihan: {format_part(strengths)}. "
-            f"Kekurangan: {format_part(weaknesses)}."
-            + (
-                f" Keandalan model nilai pasar: {value.reliability} (R² uji {value.r2_test:.2f})."
-                if value
-                else ""
+        parts: list[str] = []
+        if strengths:
+            parts.append(
+                f"{name} paling kuat dalam "
+                f"{join([phrase(row, _STRENGTH_PHRASE) for row in strengths[:2]])}."
             )
-        )
+        else:
+            parts.append(f"{name} belum menonjol di satu statistik pun.")
+        if weaknesses:
+            parts.append(
+                "Yang masih perlu diperbaiki: "
+                f"{join([phrase(row, _WEAKNESS_PHRASE) for row in weaknesses[:2]])}."
+            )
+        else:
+            parts.append("Tidak ada kelemahan mencolok di posisinya.")
+        fit = _ROLE_FIT.get(model.key)
+        if fit:
+            parts.append(fit)
+        return " ".join(parts)

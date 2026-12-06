@@ -66,7 +66,10 @@ void main() {
       expect(find.text('+77.0%'), findsOneWidget);
       expect(find.text('Gol non-penalti'), findsOneWidget);
       expect(find.text('+33.0%'), findsOneWidget);
-      expect(find.textContaining('Tembakan (+77%)'), findsOneWidget);
+      expect(
+        find.textContaining('paling kuat dalam melepas tembakan'),
+        findsOneWidget,
+      );
       await tester.scrollUntilVisible(
         find.text('Konteks'),
         300,
@@ -75,6 +78,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Konteks'), findsOneWidget);
       expect(find.text('-22.0%'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Tentang penilaian ini'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Tentang penilaian ini'), findsOneWidget);
+      expect(
+        find.textContaining('kepercayaan yang tinggi'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('tema terang tetap menampilkan nilai yang sama', (
@@ -126,6 +140,36 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Tembakan'), findsOneWidget);
+    });
+
+    testWidgets('label konteks bahasa pelatih dan aman di lebar 360 dp', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark,
+          home: PlayerInsightScreen(player: yamal, repository: repository),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Konteks'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Sering jadi starter'), findsOneWidget);
+      expect(find.text('Selisih gol saat bermain'), findsOneWidget);
+      expect(find.textContaining('per 90'), findsNothing);
+      expect(find.textContaining('Rasio'), findsNothing);
     });
 
     testWidgets('tombol dari Player Dossier membuka layar Insight', (

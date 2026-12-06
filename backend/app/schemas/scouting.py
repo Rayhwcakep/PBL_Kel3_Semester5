@@ -114,6 +114,13 @@ class ExplainResponse(BaseModel):
         default_factory=list, description="Pengaruh variabel konteks (usia, menit, liga)."
     )
     summary: str = Field(..., description="Ringkasan satu paragraf siap tampil.")
+    reliability_note: str = Field(
+        "",
+        description=(
+            "Satu kalimat biasa tentang seberapa bisa diandalkan penilaian ini, "
+            "pengganti angka R² agar mudah dipahami pelatih."
+        ),
+    )
 
 
 # ---------------------------------------------------------------------------

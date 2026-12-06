@@ -192,6 +192,7 @@ void main() {
           ),
         ],
         'summary': 'Matthis Abline (Striker, 22 tahun).',
+        'reliability_note': 'Penilaian ini berasal dari data statistik.',
       },
     );
 
@@ -206,6 +207,7 @@ void main() {
     expect(explain.weaknesses.single.isWeakness, isTrue);
     expect(explain.context.single.feature, 'Age');
     expect(explain.summary, contains('22 tahun'));
+    expect(explain.reliabilityNote, contains('data statistik'));
   });
 
   test('similarPlayers memanggil /players/{id}/similar dan membaca tetangga',
@@ -331,7 +333,7 @@ void main() {
             'fit': 74.6,
             'gain': 0.45,
             'loss': 0.0,
-            'why': 'Menutup: Gol non-penalti (+45) | Mengorbankan: -',
+            'why': 'Lebih baik dalam: Gol non-penalti (+45)',
           },
         ],
       },
@@ -353,7 +355,7 @@ void main() {
     expect(bestFit.candidates.single.player.name, 'Maximilian Beier');
     expect(bestFit.candidates.single.fit, closeTo(74.6, 1e-4));
     expect(bestFit.candidates.single.gain, closeTo(0.45, 1e-4));
-    expect(bestFit.candidates.single.why, startsWith('Menutup:'));
+    expect(bestFit.candidates.single.why, startsWith('Lebih baik dalam:'));
   });
 
   test('compare mengirim dua id ke POST /compare dan membaca tabelnya',

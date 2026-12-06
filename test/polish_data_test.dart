@@ -335,6 +335,20 @@ void main() {
       expect(labels, containsAll(['Usia', 'Menit main', 'Liga']));
       expect(explain.context.every((row) => row.verdict == 'konteks'), isTrue);
     });
+
+    test('ringkasan memakai bahasa pelatih tanpa angka model', () async {
+      for (final id in ['p001', 'p004', 'p006']) {
+        final explain = await service.explain(id);
+        final summary = explain.summary.toLowerCase();
+
+        for (final word in ['shap', 'persentil', 'r²', 'r2', '%']) {
+          expect(summary, isNot(contains(word)), reason: 'kata "$word" muncul');
+        }
+        expect(explain.summary.split(' ').length, lessThanOrEqualTo(45));
+        expect(explain.reliabilityNote, isNotEmpty);
+        expect(explain.reliabilityNote.toLowerCase(), isNot(contains('r²')));
+      }
+    });
   });
 }
 

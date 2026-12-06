@@ -212,6 +212,7 @@ class MockScoutingService implements ScoutingService {
       // pengaruhnya diturunkan dari usia, menit main, dan liga.
       context: _contextRows(player),
       summary: _explainSummary(player, strengths, weaknesses),
+      reliabilityNote: _reliabilityNote,
     );
   }
 
@@ -331,22 +332,21 @@ class MockScoutingService implements ScoutingService {
         context(feature: 'Min', label: 'Menit main', effectPct: 18),
         context(
           feature: 'start_rate',
-          label: 'Rasio jadi starter',
+          label: 'Sering jadi starter',
           effectPct: 35,
         ),
         context(
           feature: 'plus_p90',
-          label: 'Plus/minus per 90',
+          label: 'Selisih gol saat bermain',
           effectPct: 123,
         ),
         context(feature: 'ctx_liga', label: 'Liga', effectPct: -22),
       ],
       summary:
-          '${player.name} (${player.position}, ${player.age} tahun, '
-          '${player.marketValueLabel}). '
-          'Kelebihan: Tembakan (+77%), Gol non-penalti (+33%). '
-          'Kekurangan: tidak ada yang menonjol. '
-          'Keandalan model nilai pasar: baik (R² uji 0.57).',
+          '${player.name} paling kuat dalam melepas tembakan dan mencetak '
+          'gol tanpa penalti. Tidak ada kelemahan mencolok di posisinya. '
+          'Cocok untuk tim yang butuh penyelesai di kotak penalti.',
+      reliabilityNote: _reliabilityNote,
     );
   }
 
@@ -517,7 +517,15 @@ class MockScoutingService implements ScoutingService {
       final dropped = [
         for (final feature in kept)
           if (base.percentile(feature) - others.percentile(feature) > 10)
-            feature.label,
+            '${feature.label} '
+                '(-${(base.percentile(feature) - others.percentile(feature)).round()})',
+      ];
+
+      final parts = <String>[
+        if (closed.isNotEmpty)
+          'Lebih baik dalam: ${closed.take(2).join(', ')}',
+        if (dropped.isNotEmpty)
+          'Sedikit kalah dalam: ${dropped.take(2).join(', ')}',
       ];
 
       candidates.add(
@@ -527,10 +535,9 @@ class MockScoutingService implements ScoutingService {
           fit: fit,
           gain: gain,
           loss: loss,
-          why:
-              'Menutup: '
-              '${closed.isEmpty ? '-' : closed.take(2).join(', ')} | '
-              'Mengorbankan: ${dropped.isEmpty ? '-' : dropped.take(2).join(', ')}',
+          why: parts.isEmpty
+              ? 'Hampir seimbang di semua statistik yang dibutuhkan'
+              : parts.join(' | '),
         ),
       );
     }
@@ -662,9 +669,9 @@ class MockScoutingService implements ScoutingService {
       contextLabels: const {
         'Age': 'Usia',
         'Min': 'Menit main',
-        'start_rate': 'Rasio jadi starter',
-        'plus_p90': 'Plus/minus per 90',
-        'crd_p90': 'Kartu kuning per 90',
+        'start_rate': 'Sering jadi starter',
+        'plus_p90': 'Selisih gol saat bermain',
+        'crd_p90': 'Kartu kuning',
         'ctx_liga': 'Liga',
       },
       hexagonAxes: {
@@ -733,14 +740,14 @@ class MockScoutingService implements ScoutingService {
       rows.add(
         make(
           'start_rate',
-          'Rasio jadi starter',
+          'Sering jadi starter',
           (player.context.startRate - 0.6) * 50,
         ),
       );
     }
     if (player.context.plusP90 != 0) {
       rows.add(
-        make('plus_p90', 'Plus/minus per 90', player.context.plusP90 * 8),
+        make('plus_p90', 'Selisih gol saat bermain', player.context.plusP90 * 8),
       );
     }
     return rows;
@@ -764,18 +771,38 @@ class MockScoutingService implements ScoutingService {
     List<ExplainContribution> strengths,
     List<ExplainContribution> weaknesses,
   ) {
-    final good = strengths.isEmpty
-        ? 'tidak ada yang menonjol'
-        : strengths.map((row) => row.label).join(', ');
-    final bad = weaknesses.isEmpty
-        ? 'tidak ada'
-        : weaknesses
-              .map(
-                (row) => '${row.label} (${row.effectPct.toStringAsFixed(0)}%)',
-              )
-              .join(', ');
-    return '${player.name} (${player.position}, ${player.age} tahun). '
-        'Kelebihan: $good. Kekurangan: $bad.';
+    String phrase(
+      ExplainContribution row,
+      Map<String, String> table,
+    ) => table[row.feature] ?? row.label.toLowerCase();
+
+    String join(List<String> items) {
+      if (items.length == 1) return items.first;
+      if (items.length == 2) return '${items[0]} dan ${items[1]}';
+      return '${items.sublist(0, items.length - 1).join(', ')}, '
+          'dan ${items.last}';
+    }
+
+    final parts = <String>[];
+    if (strengths.isNotEmpty) {
+      final top = strengths.take(2).map((row) {
+        return phrase(row, _strengthPhrase);
+      }).toList();
+      parts.add('${player.name} paling kuat dalam ${join(top)}.');
+    } else {
+      parts.add('${player.name} belum menonjol di satu statistik pun.');
+    }
+    if (weaknesses.isNotEmpty) {
+      final low = weaknesses.take(2).map((row) {
+        return phrase(row, _weaknessPhrase);
+      }).toList();
+      parts.add('Yang masih perlu diperbaiki: ${join(low)}.');
+    } else {
+      parts.add('Tidak ada kelemahan mencolok di posisinya.');
+    }
+    final fit = _roleFit[player.archetype];
+    if (fit != null) parts.add(fit);
+    return parts.join(' ');
   }
 
   /// Jarak antar dua pemain pada persentil 0-100, dinormalkan ke 0-1.
@@ -928,6 +955,60 @@ class MockScoutingService implements ScoutingService {
     }
     return rank;
   }
+
+  /// Frasa kelebihan dalam bahasa pelatih, sama seperti backend.
+  static const Map<String, String> _strengthPhrase = {
+    'npg_p90': 'mencetak gol tanpa penalti',
+    'ast_p90': 'memberi assist',
+    'sh_p90': 'melepas tembakan',
+    'sot_p90': 'menembak ke arah gawang',
+    'crs_p90': 'mengirim umpan silang',
+    'int_p90': 'memotong bola',
+    'tklw_p90': 'merebut bola',
+    'fls_p90': 'menjaga disiplin tanpa pelanggaran',
+    'fld_p90': 'mencari pelanggaran lawan',
+    'off_p90': 'menjaga garis offside',
+    'save_pct': 'menyelamatkan tembakan',
+    'ga_p90': 'menjaga gawang dari kebobolan',
+    'cs_pct': 'mencatat clean sheet',
+    'saves_p90': 'melakukan penyelamatan',
+  };
+
+  /// Frasa kekurangan: hal yang perlu dilatih, bukan angka.
+  static const Map<String, String> _weaknessPhrase = {
+    'npg_p90': 'ketajaman mencetak gol',
+    'ast_p90': 'umpan terakhir ke rekan',
+    'sh_p90': 'keberanian melepas tembakan',
+    'sot_p90': 'akurasi tembakan',
+    'crs_p90': 'kualitas umpan silang',
+    'int_p90': 'membaca dan memotong bola',
+    'tklw_p90': 'kemampuan merebut bola',
+    'fls_p90': 'disiplin agar tidak mudah membuat pelanggaran',
+    'fld_p90': 'kemampuan menarik pelanggaran lawan',
+    'off_p90': 'disiplin menjaga garis offside',
+    'save_pct': 'konsistensi penyelamatan',
+    'ga_p90': 'ketahanan gawang dari kebobolan',
+    'cs_pct': 'kemampuan menjaga clean sheet',
+    'saves_p90': 'frekuensi penyelamatan',
+  };
+
+  /// Kalimat penutup per posisi: untuk tim seperti apa pemain ini berguna.
+  static const Map<String, String> _roleFit = {
+    'GK': 'Cocok untuk tim yang butuh kiper yang tenang di bawah tekanan.',
+    'CB': 'Cocok untuk tim yang butuh bek yang kuat dalam duel dan '
+        'membaca serangan.',
+    'FB': 'Cocok untuk tim yang bermain melebar dan butuh bek sayap aktif.',
+    'DM': 'Cocok untuk tim yang butuh penyeimbang di depan pertahanan.',
+    'CM': 'Cocok untuk tim yang butuh pengatur tempo di tengah lapangan.',
+    'AM': 'Cocok untuk tim yang butuh kreator di belakang striker.',
+    'W': 'Cocok untuk tim yang menyerang lewat sayap.',
+    'ST': 'Cocok untuk tim yang butuh penyelesai di kotak penalti.',
+  };
+
+  /// Pengganti angka R² pada data contoh.
+  static const String _reliabilityNote =
+      'Penilaian ini berasal dari data statistik dan perkiraan nilai pasar, '
+      'dengan kepercayaan yang tinggi.';
 
   /// Frasa untuk statistik yang justru lebih baik bila angkanya kecil.
   static const Map<String, String> _lowerIsBetterPhrase = {

@@ -69,6 +69,19 @@ def test_meta_features_lengkap(client: TestClient):
     assert good_dir["npg_p90"] == 1
 
 
+def test_label_konteks_tidak_teknis(client: TestClient):
+    body = client.get(f"{PREFIX}/meta/features").json()
+    labels = body["context_labels"]
+
+    assert labels["start_rate"] == "Sering jadi starter"
+    assert labels["plus_p90"] == "Selisih gol saat bermain"
+    for key, label in labels.items():
+        low = label.lower()
+        assert "per 90" not in low, f"label '{key}' masih memakai 'per 90': {label}"
+        assert "rasio" not in low, f"label '{key}' masih memakai 'rasio': {label}"
+        assert "plus/minus" not in low, f"label '{key}' masih teknis: {label}"
+
+
 def test_meta_tactics_valid(client: TestClient, registry):
     body = client.get(f"{PREFIX}/meta/tactics").json()
     assert len(body["archetypes"]) == 8
@@ -139,6 +152,59 @@ def test_kelebihan_dan_kekurangan_searah_logika(client: TestClient, registry):
         assert detail["summary"]
         checked += 1
     assert checked == len(players)
+
+
+#: Kata bergaya mesin yang tidak boleh muncul di ringkasan penjelasan.
+BANNED_SUMMARY_WORDS = ("r2", "r\u00b2", "shap", "persentil", "%")
+
+
+def test_ringkasan_penjelasan_bahasa_pelatih(client: TestClient):
+    players = client.get(f"{PREFIX}/players", params={"limit": 60}).json()["players"]
+
+    for player in players:
+        detail = client.get(f"{PREFIX}/players/{player['id']}/explain").json()
+        summary = detail["summary"]
+        low = summary.lower()
+
+        for word in BANNED_SUMMARY_WORDS:
+            assert word not in low, f"ringkasan masih memuat '{word}': {summary}"
+        assert len(summary.split()) <= 45, f"ringkasan terlalu panjang: {summary}"
+        assert summary.endswith(".")
+        assert detail["reliability_note"]
+        assert "r\u00b2" not in detail["reliability_note"].lower()
+
+
+def test_ringkasan_menyebut_kekuatan_yang_sama_dengan_tabel(client: TestClient):
+    from app.services.explain_service import _STRENGTH_PHRASE
+
+    player = _search(client, "haaland")
+    detail = client.get(f"{PREFIX}/players/{player['id']}/explain").json()
+    summary = detail["summary"].lower()
+
+    # Dua kekuatan teratas (urut pengaruh) harus ikut disebut di ringkasan.
+    for row in detail["strengths"][:2]:
+        phrase = _STRENGTH_PHRASE.get(row["feature"], row["label"].lower())
+        assert phrase in summary, f"'{phrase}' tidak muncul di ringkasan: {summary}"
+    if not detail["weaknesses"]:
+        assert "tidak ada kelemahan mencolok" in summary
+
+
+def test_best_fit_why_bahasa_pelatih(client: TestClient):
+    player = _search(client, "haaland")
+    body = client.get(
+        f"{PREFIX}/best-fit/{player['id']}",
+        params={"top_k": 3},
+    ).json()
+
+    for candidate in body["candidates"]:
+        why = candidate["why"]
+        assert "Menutup" not in why
+        assert "Mengorbankan" not in why
+        assert (
+            why.startswith("Lebih baik dalam:")
+            or why.startswith("tidak ada kekurangan menonjol")
+            or "seimbang" in why.lower()
+        )
 
 
 def test_kiper_memakai_lima_statistik(client: TestClient):
