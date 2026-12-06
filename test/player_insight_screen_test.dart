@@ -136,7 +136,7 @@ void main() {
 
       expect(header, findsOneWidget);
       expect(
-        find.text('Kontribusi tiap atribut terhadap nilai pasar (SHAP)'),
+        find.text('Kontribusi tiap atribut terhadap nilai pasar'),
         findsOneWidget,
       );
       expect(find.text('Tembakan'), findsOneWidget);
@@ -195,7 +195,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final entry = find.text('Player Insight (SHAP)');
+      final entry = find.text('Kenapa nilai pasarnya segini');
       await tester.scrollUntilVisible(
         entry,
         300,

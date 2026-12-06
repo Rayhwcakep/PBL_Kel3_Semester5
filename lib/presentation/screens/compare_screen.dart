@@ -883,7 +883,7 @@ class _VerdictCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const MetricBadge(label: 'AI Comparative'),
+              const MetricBadge(label: 'Ringkasan'),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(

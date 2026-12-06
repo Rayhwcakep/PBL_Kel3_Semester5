@@ -274,9 +274,9 @@ class _DashboardScreenState extends State<DashboardScreen>
               const SizedBox(height: AppSpacing.md),
               _buildNotificationItem(
                 icon: Icons.hub_outlined,
-                title: 'ML Matching Engine Ready',
+                title: 'Analisis Pemain Siap',
                 subtitle:
-                    'Algoritma KNN & kalkulasi SHAP aktif untuk analisis kemiripan.',
+                    'Cari pemain dengan gaya main mirip berdasarkan statistik.',
               ),
               const SizedBox(height: AppSpacing.sm),
               _buildNotificationItem(
@@ -602,15 +602,11 @@ class _QuickActions extends StatelessWidget {
         children: [
           SectionHeader(
             title: 'Quick Actions',
-            trailing: const MetricBadge(
-              label: 'ML Powered',
-              icon: Icons.auto_awesome,
-            ),
           ),
           const SizedBox(height: AppSpacing.sm),
           QuickActionCard(
             title: 'Find by Tactic',
-            subtitle: 'Match squad shape & role',
+            subtitle: 'Cari pemain sesuai peran taktik',
             icon: Icons.format_shapes,
             hero: true,
             onTap: onTactic,
@@ -618,14 +614,14 @@ class _QuickActions extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           QuickActionCard(
             title: 'Find Similar Player',
-            subtitle: 'KNN ML feature vector',
+            subtitle: 'Cari pemain dengan gaya main mirip',
             icon: Icons.hub_outlined,
             onTap: onSimilar,
           ),
           const SizedBox(height: AppSpacing.sm),
           QuickActionCard(
             title: 'Compare Players',
-            subtitle: 'Radar & percentiles',
+            subtitle: 'Bandingkan dua pemain',
             icon: Icons.compare_arrows,
             onTap: onCompare,
           ),

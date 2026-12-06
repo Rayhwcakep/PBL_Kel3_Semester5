@@ -458,7 +458,7 @@ class _InsightEntryCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Player Insight (SHAP)', style: AppTypography.titleLg()),
+                Text('Kenapa nilai pasarnya segini', style: AppTypography.titleLg()),
                 const SizedBox(height: 2),
                 Text(
                   'Kelebihan, kekurangan, dan konteks nilai pasar',
@@ -683,7 +683,7 @@ class _AiDossierCard extends StatelessWidget {
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
-                  'AI Scout Dossier',
+                  'Catatan Scout',
                   style: AppTypography.headlineMd(),
                 ),
               ),
@@ -832,7 +832,7 @@ class _SimilarSection extends StatelessWidget {
             const SizedBox(width: AppSpacing.sm),
             Flexible(
               child: Text(
-                'KNN Profile Match',
+                'Kemiripan dengan profil ini',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppTypography.bodySm(),
@@ -998,7 +998,7 @@ class _WhyPlayerSectionState extends State<_WhyPlayerSection> {
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: Text(
-                      'Memuat penjelasan SHAP...',
+                      'Memuat penjelasan...',
                       style: AppTypography.bodySm(color: AppColors.sageSoft),
                     ),
                   ),
@@ -1020,7 +1020,7 @@ class _WhyPlayerSectionState extends State<_WhyPlayerSection> {
                 SectionHeader(
                   title: 'Mengapa Pemain Ini?',
                   subtitle: data.fromExplain
-                      ? 'Kontribusi tiap atribut terhadap nilai pasar (SHAP)'
+                      ? 'Kontribusi tiap atribut terhadap nilai pasar'
                       : 'Kontribusi tiap atribut terhadap skor kecocokan',
                 ),
                 const SizedBox(height: AppSpacing.md),

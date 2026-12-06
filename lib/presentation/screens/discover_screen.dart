@@ -296,7 +296,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                           title: 'Find Similar',
                           actions: [
                             MetricBadge(
-                              label: 'AI Matcher',
+                              label: 'Pencarian pemain',
                               icon: Icons.hub_outlined,
                               background: AppColors.secondaryContainer,
                               foreground: AppColors.sage,
@@ -472,7 +472,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                       child: SectionHeader(
                         title: '${results.length} Similar Players',
                         trailing: MetricBadge(
-                          label: 'KNN Vector',
+                          label: 'Gaya main mirip',
                           icon: Icons.auto_graph,
                           background: AppColors.surfaceContainer,
                           foreground: AppColors.sage,

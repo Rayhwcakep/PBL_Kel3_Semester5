@@ -584,7 +584,7 @@ class _DnaMatrix extends StatelessWidget {
                   style: AppTypography.headlineMd(),
                 ),
               ),
-              const MetricBadge(label: 'ML Adjusted', icon: Icons.auto_awesome),
+              const MetricBadge(label: 'Disesuaikan', icon: Icons.auto_awesome),
               const SizedBox(width: AppSpacing.sm),
               Column(
                 children: [
@@ -772,7 +772,7 @@ class _IndexMatchPreview extends StatelessWidget {
                   children: [
                     MetricBadge(label: option.archetype.label),
                     Text(
-                      'Pencarian KNN',
+                      'Rekomendasi',
                       style: AppTypography.bodySm(color: AppColors.sage),
                     ),
                   ],

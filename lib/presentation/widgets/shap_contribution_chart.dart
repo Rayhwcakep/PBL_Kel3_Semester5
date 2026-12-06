@@ -52,7 +52,7 @@ class _ShapContributionChartState extends State<ShapContributionChart> {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
         child: Text(
-          'Penjelasan SHAP belum tersedia untuk pemain ini.',
+          'Penjelasan belum tersedia untuk pemain ini.',
           style: AppTypography.bodySm(),
         ),
       );

@@ -98,7 +98,7 @@ class _PlayerInsightScreenState extends State<PlayerInsightScreen> {
             return ListView(
               padding: const EdgeInsets.only(top: AppSpacing.xl),
               children: const [
-                LoadingView(message: 'Menghitung kontribusi SHAP...'),
+                LoadingView(message: 'Menghitung penjelasan...'),
               ],
             );
           }
@@ -108,7 +108,7 @@ class _PlayerInsightScreenState extends State<PlayerInsightScreen> {
             return ErrorView(
               message: error is ApiException
                   ? error.message
-                  : 'Penjelasan SHAP belum bisa dimuat. Periksa koneksi backend.',
+                  : 'Penjelasan belum bisa dimuat. Periksa koneksi backend.',
               onRetry: _reload,
             );
           }
@@ -116,7 +116,7 @@ class _PlayerInsightScreenState extends State<PlayerInsightScreen> {
           final explain = snapshot.data;
           if (explain == null) {
             return ErrorView(
-              message: 'Penjelasan SHAP tidak tersedia untuk pemain ini.',
+              message: 'Penjelasan tidak tersedia untuk pemain ini.',
               onRetry: _reload,
             );
           }
@@ -147,7 +147,7 @@ class _InsightBody extends StatelessWidget {
       ),
       children: [
         Text(
-          'SHAP Market Value Explanation',
+          'Kenapa nilai pasarnya segini',
           style: AppTypography.bodySm(color: AppColors.sageSoft),
         ),
         const SizedBox(height: AppSpacing.md),
@@ -257,7 +257,7 @@ class _InsightHero extends StatelessWidget {
                     Icon(Icons.auto_awesome, size: 16, color: AppColors.lime),
                     const SizedBox(width: AppSpacing.sm),
                     Text(
-                      'RINGKASAN SHAP',
+                      'RINGKASAN',
                       style: AppTypography.overline(color: AppColors.lime),
                     ),
                   ],
@@ -586,9 +586,9 @@ class _ShapNote extends StatelessWidget {
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
-              'SHAP menjelaskan sudut pandang model nilai pasar, bukan '
-              'penilaian mutlak. Kekurangan hanya dinilai pada tugas inti '
-              'arketipe.',
+              'Penjelasan ini menunjukkan cara aplikasi menilai nilai pasar, '
+              'bukan penilaian mutlak. Kekurangan hanya dinilai pada tugas '
+              'inti posisinya.',
               style: AppTypography.bodySm(color: AppColors.sageSoft),
             ),
           ),
