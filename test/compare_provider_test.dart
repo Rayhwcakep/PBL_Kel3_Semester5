@@ -60,4 +60,42 @@ void main() {
     expect(provider.isReady, isFalse);
     expect(provider.report, isNull);
   });
+
+  test('ringkasan perbandingan memakai bahasa pelatih', () async {
+    final provider = _provider();
+    final a = mockPlayers.first;
+    final b = mockPlayers.firstWhere(
+      (player) => player.archetype == a.archetype && player.id != a.id,
+    );
+
+    provider.add(a);
+    provider.add(b);
+    await provider.runCompare();
+
+    final summary = provider.report!.summary.toLowerCase();
+    for (final word in ['selisih', 'dorongan nilai', 'arketipe', 'persentil']) {
+      expect(summary, isNot(contains(word)));
+    }
+    expect(
+      summary,
+      anyOf(startsWith('dibanding '), startsWith('sebaliknya, '), contains('selevel')),
+    );
+  });
+
+  test('perbandingan beda posisi tidak memakai kata arketipe', () async {
+    final provider = _provider();
+    final a = mockPlayers.first;
+    final b = mockPlayers.firstWhere((player) => player.archetype != a.archetype);
+
+    provider.add(a);
+    provider.add(b);
+    await provider.runCompare();
+
+    final report = provider.report!;
+    expect(report.sameArchetype, isFalse);
+    final warning = report.warning!.toLowerCase();
+    expect(warning, contains('posisi'));
+    expect(warning, isNot(contains('arketipe')));
+    expect(report.summary.toLowerCase(), isNot(contains('arketipe')));
+  });
 }

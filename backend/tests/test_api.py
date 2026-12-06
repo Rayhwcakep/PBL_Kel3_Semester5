@@ -246,9 +246,10 @@ def test_compare_diri_sendiri_seimbang(client: TestClient):
     assert all(row["winner"] == "seimbang" for row in body["rows"])
     assert body["a_better"] == [] and body["b_better"] == []
     assert body["raw_only"] == []
+    assert "selevel" in body["summary"]
 
 
-def test_compare_beda_arketipe_diberi_peringatan(client: TestClient):
+def test_compare_beda_posisi_diberi_peringatan(client: TestClient):
     forward = _search(client, "haaland")
     back = _search(client, "saliba")
     body = client.post(f"{PREFIX}/compare", json={"a": forward["id"], "b": back["id"]}).json()
@@ -256,6 +257,42 @@ def test_compare_beda_arketipe_diberi_peringatan(client: TestClient):
     assert body["warning"]
     assert body["similarity"] is None
     assert body["a"] != body["b"]
+
+
+#: Kata bergaya model yang tidak boleh muncul di teks layar Compare.
+BANNED_COMPARE_WORDS = (
+    "selisih",
+    "dorongan nilai",
+    "model nilai pasar",
+    "arketipe",
+    "persentil",
+)
+
+
+def test_compare_ringkasan_bahasa_pelatih(client: TestClient):
+    a = _search(client, "haaland")
+    b = _search(client, "schick")
+    body = client.post(f"{PREFIX}/compare", json={"a": a["id"], "b": b["id"]}).json()
+
+    summary = body["summary"]
+    assert summary.startswith("Dibanding ")
+    assert summary.endswith(".")
+    # Maksimal tiga kalimat.
+    assert summary.count(". ") <= 2
+    for word in BANNED_COMPARE_WORDS:
+        assert word not in summary.lower()
+
+
+def test_compare_beda_posisi_tetap_bahasa_pelatih(client: TestClient):
+    forward = _search(client, "haaland")
+    back = _search(client, "saliba")
+    body = client.post(f"{PREFIX}/compare", json={"a": forward["id"], "b": back["id"]}).json()
+
+    assert "posisi" in body["summary"].lower()
+    assert "posisi" in body["warning"].lower()
+    for text in (body["summary"], body["warning"]):
+        for word in BANNED_COMPARE_WORDS:
+            assert word not in text.lower()
 
 
 # ---------------------------------------------------------------------------

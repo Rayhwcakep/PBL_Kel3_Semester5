@@ -27,6 +27,36 @@ MIN_REL_DIFF = 0.10
 #: Di atas ini, perbedaan angka dianggap besar (dipakai label "tidak didukung model").
 RAW_DIFF = 0.20
 
+#: Frasa siap pakai untuk ringkasan. Ditulis dari sudut pandang pelatih, bukan
+#: istilah model, dan mengikuti arah `good_dir` supaya statistik yang lebih
+#: kecil justru lebih baik (offside, pelanggaran, kebobolan) tidak salah sebut.
+_BETTER_PHRASE: dict[str, str] = {
+    "npg_p90": "mencetak gol lebih sering",
+    "ast_p90": "lebih sering memberi assist",
+    "sh_p90": "lebih rajin melepas tembakan",
+    "sot_p90": "lebih sering menembak ke arah gawang",
+    "crs_p90": "lebih sering mengirim umpan silang",
+    "int_p90": "lebih sering memotong bola",
+    "tklw_p90": "lebih sering merebut bola",
+    "fls_p90": "lebih jarang membuat pelanggaran",
+    "fld_p90": "lebih sering dilanggar lawan",
+    "off_p90": "lebih jarang terjebak offside",
+    "save_pct": "menyelamatkan tembakan dengan persentase lebih tinggi",
+    "ga_p90": "lebih jarang kebobolan",
+    "cs_pct": "lebih sering mencatat clean sheet",
+}
+
+#: Nama statistik untuk kalimat "ada perbedaan pada ...", dipakai saat label
+#: bawaan terdengar kaku di tengah kalimat.
+_NOUN: dict[str, str] = {
+    "fls_p90": "pelanggaran yang dibuat",
+    "fld_p90": "pelanggaran yang diterima",
+    "off_p90": "offside",
+    "ga_p90": "kebobolan",
+    "save_pct": "persentase penyelamatan",
+    "cs_pct": "clean sheet",
+}
+
 
 def compare(
     registry: ModelRegistry,
@@ -165,27 +195,66 @@ def _compare_across_archetypes(
     rows.sort(key=lambda row: row["rel_diff"])
     a_side = sorted(rows, key=lambda row: row["gap_good"], reverse=True)[:top]
     b_side = sorted(rows, key=lambda row: row["gap_good"])[:top]
+    a_lead = [row for row in a_side if row["gap_good"] > 0]
+    b_lead = [row for row in b_side if row["gap_good"] < 0]
 
     return {
         "a": player_a,
         "b": player_b,
         "same_archetype": False,
         "warning": (
-            "Arketipe berbeda: tidak ada model KNN bersama, jadi perbandingan memakai "
-            "persentil dan harus ditafsirkan hati-hati."
+            "Perbandingan ini memakai peringkat di posisi masing-masing, bukan "
+            "angka mentah, karena kedua pemain bermain di posisi berbeda."
         ),
         "similarity": None,
         "neighbor_rank": None,
         "rows": rows,
-        "a_better": a_side if a_side and a_side[0]["gap_good"] > 0 else [],
-        "b_better": b_side if b_side and b_side[0]["gap_good"] < 0 else [],
+        "a_better": a_lead,
+        "b_better": b_lead,
         "raw_only": [],
-        "summary": (
-            f"{player_a['name']} ({metadata.archetype_label(player_a['archetype'])}) vs "
-            f"{player_b['name']} ({metadata.archetype_label(player_b['archetype'])}): "
-            "beda arketipe, jadi hanya persentil yang bisa dibandingkan."
-        ),
+        "summary": _across_summary(player_a, player_b, a_lead, b_lead),
     }
+
+
+def _phrase(row: dict[str, Any]) -> str:
+    """Frasa satu statistik untuk pemain yang lebih baik di statistik itu."""
+    fallback = f"lebih unggul dalam {row['label'].lower()}"
+    return _BETTER_PHRASE.get(row["feature"], fallback)
+
+
+def _join_phrases(items: list[str]) -> str:
+    if len(items) <= 1:
+        return "".join(items)
+    if len(items) == 2:
+        return f"{items[0]} dan {items[1]}"
+    return f"{', '.join(items[:-1])}, dan {items[-1]}"
+
+
+def _label_noun(row: dict[str, Any]) -> str:
+    """Nama statistik yang enak dibaca di tengah kalimat."""
+    return _NOUN.get(row["feature"], row["label"].lower())
+
+
+def _across_summary(
+    player_a: dict[str, Any],
+    player_b: dict[str, Any],
+    a_lead: list[dict[str, Any]],
+    b_lead: list[dict[str, Any]],
+) -> str:
+    """Ringkasan lintas posisi: hanya peringkat yang adil dibandingkan."""
+    name_a, name_b = player_a["name"], player_b["name"]
+    opener = (
+        f"{name_a} dan {name_b} bermain di posisi berbeda, jadi angka mentahnya "
+        "tidak bisa dibandingkan langsung."
+    )
+    parts = []
+    if a_lead:
+        parts.append(f"{name_a} {_join_phrases([_phrase(row) for row in a_lead[:2]])}")
+    if b_lead:
+        parts.append(f"{name_b} {_join_phrases([_phrase(row) for row in b_lead[:2]])}")
+    if not parts:
+        return f"{opener} Peringkat keduanya di posisi masing-masing hampir sama."
+    return f"{opener} Dilihat dari peringkat di posisinya, {'; '.join(parts)}."
 
 
 def _summary(
@@ -196,27 +265,35 @@ def _summary(
     raw_only: list[dict[str, Any]],
     rows: list[dict[str, Any]],
 ) -> str:
+    """Ringkasan 2-3 kalimat dengan bahasa pelatih, bukan bahasa model."""
     name_a, name_b = player_a["name"], player_b["name"]
 
     def describe(items: list[dict[str, Any]]) -> str:
-        return ", ".join(
-            f"{row['label']} ({row['rel_diff']:.0%} selisih, dorongan nilai {row['d_effect']:+.0%})"
-            for row in items
-        )
+        return _join_phrases([_phrase(row) for row in items])
 
     parts: list[str] = []
-    if a_better:
-        parts.append(f"{name_a} unggul dan didukung model nilai pasar di: {describe(a_better)}.")
-    if b_better:
-        parts.append(f"{name_b} unggul dan didukung model nilai pasar di: {describe(b_better)}.")
-    if raw_only:
+    if a_better and b_better:
+        parts.append(f"Dibanding {name_b}, {name_a} {describe(a_better)}.")
+        parts.append(f"Sebaliknya, {name_b} {describe(b_better)}.")
+    elif a_better:
         parts.append(
-            "Ada selisih angka besar yang arahnya berlawanan dengan model nilai pasar "
-            f"({describe(raw_only)}) - jangan disebut sebagai keunggulan mutlak."
+            f"Dibanding {name_b}, {name_a} {describe(a_better)}. "
+            "Itu sebabnya nilai pasarnya lebih tinggi daripada lawannya."
+        )
+    elif b_better:
+        parts.append(
+            f"Dibanding {name_a}, {name_b} {describe(b_better)}. "
+            "Itu sebabnya nilai pasarnya lebih tinggi daripada lawannya."
+        )
+    if raw_only:
+        labels = _join_phrases([_label_noun(row) for row in raw_only])
+        parts.append(
+            f"Ada perbedaan cukup jauh pada {labels}, tetapi perbedaan itu tidak "
+            "sejalan dengan nilai pasar, jadi jangan dianggap keunggulan mutlak."
         )
     if not a_better and not b_better:
         parts.append(
-            "Tidak ada statistik yang selisih angka >= 10% sekaligus didukung model nilai pasar. "
-            "Keduanya bisa dibilang selevel menurut model."
+            "Keduanya hampir selevel; tidak ada keunggulan yang mencolok pada "
+            "statistik utama."
         )
     return " ".join(parts)

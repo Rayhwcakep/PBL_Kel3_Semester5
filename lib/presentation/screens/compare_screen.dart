@@ -147,7 +147,7 @@ class CompareScreen extends StatelessWidget {
                   ),
                   child: _CompareNotice(
                     icon: Icons.info_outline,
-                    title: 'Perbandingan lintas arketipe',
+                    title: 'Beda posisi',
                     message: report!.warning!,
                   ),
                 ),
@@ -385,7 +385,7 @@ class _RadarComparison extends StatelessWidget {
             )
           else ...[
             Text(
-              'Arketipe berbeda: radar ditampilkan terpisah agar jumlah sumbu '
+              'Beda posisi: radar ditampilkan terpisah agar jumlah sumbu '
               'sesuai posisi masing-masing pemain.',
               style: AppTypography.bodySm(color: AppColors.sageSoft),
             ),
@@ -779,10 +779,9 @@ class _HighlightsCard extends StatelessWidget {
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: Text(
-                      'Selisih angka besar pada '
-                      '${report.rawOnly.map((row) => row.label).take(3).join(', ')} '
-                      'tidak searah dengan penilaian pasar, jadi belum tentu '
-                      'keunggulan mutlak.',
+                      'Angka ${report.rawOnly.map((row) => row.label).take(3).join(', ')} '
+                      'berbeda cukup jauh, tetapi tidak searah dengan penilaian '
+                      'pasar, jadi belum tentu keunggulan mutlak.',
                       style: AppTypography.bodySm(color: AppColors.sageSoft),
                     ),
                   ),
@@ -871,11 +870,11 @@ class _VerdictCard extends StatelessWidget {
     final winner = leftWins ? left : right;
     final verdictText = summary != null && summary!.isNotEmpty
         ? summary!
-        : '${winner.name} unggul dalam kontribusi gol per 90 menit '
-              '(${winner.metrics.goalContribution.toStringAsFixed(2)} vs '
-              '${(leftWins ? right : left).metrics.goalContribution.toStringAsFixed(2)}). '
-              'Profil ${winner.position} cocok untuk sistem yang menekan tinggi '
-              'dan membutuhkan penyelesaian cepat di sepertiga akhir.';
+        : 'Dibanding ${(leftWins ? right : left).name}, ${winner.name} lebih '
+              'produktif mencetak dan menciptakan gol '
+              '(${winner.metrics.goalContribution.toStringAsFixed(2)} berbanding '
+              '${(leftWins ? right : left).metrics.goalContribution.toStringAsFixed(2)} '
+              'per 90 menit).';
 
     return ScoutCard(
       color: AppColors.surfaceLow,

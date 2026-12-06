@@ -577,8 +577,8 @@ class MockScoutingService implements ScoutingService {
       sameArchetype: sameArchetype,
       warning: sameArchetype
           ? null
-          : 'Arketipe ${a.archetype} dan ${b.archetype} berbeda, '
-                'angka statistiknya tidak sebanding.',
+          : 'Perbandingan ini memakai peringkat di posisi masing-masing, bukan '
+                'angka mentah, karena kedua pemain bermain di posisi berbeda.',
       similarity: sameArchetype
           ? 100 *
                 math.exp(
@@ -929,20 +929,31 @@ class MockScoutingService implements ScoutingService {
     return rank;
   }
 
+  /// Frasa untuk statistik yang justru lebih baik bila angkanya kecil.
+  static const Map<String, String> _lowerIsBetterPhrase = {
+    'off_p90': 'lebih jarang terjebak offside',
+    'fls_p90': 'lebih jarang membuat pelanggaran',
+    'ga_p90': 'lebih jarang kebobolan',
+  };
+
+  String _rowPhrase(CompareRow row) =>
+      _lowerIsBetterPhrase[row.feature] ??
+      'lebih unggul dalam ${row.label.toLowerCase()}';
+
   String _compareSummary(
     Player a,
     Player b,
     List<CompareRow> aBetter,
     List<CompareRow> bBetter,
   ) {
-    final left = aBetter.map((row) => row.label).take(2).join(', ');
-    final right = bBetter.map((row) => row.label).take(2).join(', ');
-    if (left.isEmpty && right.isEmpty) {
-      return '${a.name} dan ${b.name} seimbang pada statistik arketipe.';
+    if (aBetter.isEmpty && bBetter.isEmpty) {
+      return '${a.name} dan ${b.name} hampir selevel pada statistik utama.';
     }
+    final left = aBetter.take(2).map(_rowPhrase).join(', ');
+    final right = bBetter.take(2).map(_rowPhrase).join(', ');
     final parts = <String>[
-      if (left.isNotEmpty) '${a.name} unggul di: $left',
-      if (right.isNotEmpty) '${b.name} unggul di: $right',
+      if (left.isNotEmpty) 'Dibanding ${b.name}, ${a.name} $left',
+      if (right.isNotEmpty) 'Sebaliknya, ${b.name} $right',
     ];
     return '${parts.join('. ')}.';
   }
