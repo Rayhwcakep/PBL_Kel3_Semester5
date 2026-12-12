@@ -152,6 +152,16 @@ def _why(
     ups.sort(key=lambda item: item[1], reverse=True)
     downs.sort(key=lambda item: item[1], reverse=True)
 
-    closing = ", ".join(f"{label} (+{delta:.0f})" for label, delta in ups[:3]) or "-"
-    sacrificing = ", ".join(f"{label} (-{delta:.0f})" for label, delta in downs[:3]) or "-"
-    return f"Menutup: {closing} | Mengorbankan: {sacrificing}"
+    parts: list[str] = []
+    if ups:
+        parts.append(
+            "Lebih baik dalam: " + ", ".join(f"{label} (+{delta:.0f})" for label, delta in ups[:3])
+        )
+    if downs:
+        parts.append(
+            "Sedikit kalah dalam: "
+            + ", ".join(f"{label} (-{delta:.0f})" for label, delta in downs[:3])
+        )
+    if not parts:
+        return "Hampir seimbang di semua statistik yang dibutuhkan"
+    return " | ".join(parts)

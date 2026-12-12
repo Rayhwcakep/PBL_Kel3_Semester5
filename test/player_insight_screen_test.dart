@@ -70,19 +70,19 @@ void main() {
       expect(find.text('+33.0%'), findsOneWidget);
       expect(
         find.text(
-          'Lebih baik dari 97 dari 100 pemain di posisi ini. '
+          'Lebih baik dari 100 dari 100 pemain di posisi ini. '
           'Ini menaikkan nilai pasar sekitar 77.0%.',
         ),
         findsOneWidget,
       );
       expect(
         find.text(
-          'Lebih baik dari 92 dari 100 pemain di posisi ini. '
+          'Lebih baik dari 96 dari 100 pemain di posisi ini. '
           'Ini menaikkan nilai pasar sekitar 33.0%.',
         ),
         findsOneWidget,
       );
-      expect(find.textContaining('Tembakan (+77%)'), findsOneWidget);
+      expect(find.textContaining('paling kuat dalam melepas tembakan'), findsOneWidget);
       expect(find.textContaining('SHAP'), findsNothing);
       await tester.scrollUntilVisible(
         find.text('Konteks'),
@@ -93,9 +93,22 @@ void main() {
       expect(find.text('Konteks'), findsOneWidget);
       expect(find.text('-22.0%'), findsOneWidget);
 
+      await tester.scrollUntilVisible(
+        find.text('Tentang penilaian ini'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Tentang penilaian ini'), findsOneWidget);
+      expect(
+        find.textContaining('kepercayaan yang tinggi'),
+        findsOneWidget,
+      );
+
       final closing = find.text(
         'Penjelasan ini menunjukkan cara aplikasi menilai pemain, '
-        'bukan penilaian mutlak.',
+        'bukan penilaian mutlak. Kekurangan hanya dinilai pada tugas '
+        'inti posisinya.',
       );
       await tester.scrollUntilVisible(
         closing,
@@ -160,6 +173,36 @@ void main() {
       expect(find.text('Tembakan'), findsOneWidget);
     });
 
+    testWidgets('label konteks bahasa pelatih dan aman di lebar 360 dp', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark,
+          home: PlayerInsightScreen(player: yamal, repository: repository),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Konteks'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Sering jadi starter'), findsOneWidget);
+      expect(find.text('Selisih gol saat bermain'), findsOneWidget);
+      expect(find.textContaining('per 90'), findsNothing);
+      expect(find.textContaining('Rasio'), findsNothing);
+    });
+
     testWidgets('tombol dari Player Dossier membuka layar Insight', (
       tester,
     ) async {
@@ -183,7 +226,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final entry = find.text('Player Insight');
+      final entry = find.text('Kenapa nilai pasarnya segini');
       await tester.scrollUntilVisible(
         entry,
         300,

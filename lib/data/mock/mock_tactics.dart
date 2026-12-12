@@ -3,9 +3,6 @@ import 'package:flutter/material.dart';
 import '../models/player_feature.dart';
 import '../models/tactical_archetype.dart';
 
-/// Kelompok posisi pada halaman Find by Tactic.
-const List<String> tacticPositionGroups = ['GK', 'DF', 'MF', 'FW'];
-
 /// Archetype taktik beserta DNA-nya (data contoh).
 ///
 /// Setiap baris DNA menunjuk satu statistik per-90 nyata, sehingga nilainya

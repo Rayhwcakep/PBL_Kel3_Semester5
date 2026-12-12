@@ -21,6 +21,7 @@ import '../widgets/chips.dart';
 import '../widgets/empty_state_view.dart';
 import '../widgets/feature_slider.dart';
 import '../widgets/loading_view.dart';
+import '../widgets/mode_toggle.dart';
 import '../widgets/pill_button.dart';
 import '../widgets/player_cards.dart';
 import '../widgets/player_avatar.dart';
@@ -31,15 +32,25 @@ import 'find_by_tactic_screen.dart';
 import 'player_detail_screen.dart';
 import 'player_picker_screen.dart';
 
-/// Halaman Discover — "Find Similar Player" memakai vektor fitur KNN.
+/// Halaman pencarian pemain: mode "Similar Player" (KNN) dan "By Tactic".
+///
+/// Kedua mode berada di layar yang sama; sakelar di atas hanya mengganti isi.
 class DiscoverScreen extends StatefulWidget {
-  const DiscoverScreen({super.key, this.initialBase, this.embedded = true});
+  const DiscoverScreen({
+    super.key,
+    this.initialBase,
+    this.embedded = true,
+    this.initialMode = PlayerSearchMode.similar,
+  });
 
   /// Pemain acuan awal bila layar ini dibuka sebagai halaman penuh.
   final Player? initialBase;
 
   /// True bila tampil sebagai tab (tanpa AppBar back).
   final bool embedded;
+
+  /// Mode yang aktif saat layar pertama kali dibuka.
+  final PlayerSearchMode initialMode;
 
   @override
   State<DiscoverScreen> createState() => _DiscoverScreenState();
@@ -51,12 +62,14 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   /// Daftar hasil tidak disaring di aplikasi: setiap perubahan filter
   /// meminta ulang ke backend, jadi jumlahnya sesuai data sebenarnya.
   PlayerQuery _browseFilter = const PlayerQuery();
+  List<Player> _browseResults = const [];
   int? _browseCount;
   bool _isFiltering = false;
   String? _filterError;
   int _filterRequestId = 0;
   final _searchController = TextEditingController();
   Timer? _searchDebounce;
+  late PlayerSearchMode _mode = widget.initialMode;
 
   @override
   void initState() {
@@ -107,6 +120,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     if (query.isEmpty) {
       setState(() {
         _browseCount = null;
+        _browseResults = const [];
         _isFiltering = false;
         _filterError = null;
       });
@@ -119,9 +133,14 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     });
 
     try {
-      final results = await context.read<PlayerProvider>().searchPlayers(query);
+      // Filter boleh memuat seluruh dataset (bukan hanya halaman pertama
+      // beranda) supaya jumlah hasil dan daftarnya lengkap.
+      final results = await context.read<PlayerProvider>().searchPlayers(
+        query.paged(offset: 0, limit: playerQueryMaxLimit),
+      );
       if (!mounted || requestId != _filterRequestId) return;
       setState(() {
+        _browseResults = results;
         _browseCount = results.length;
         _isFiltering = false;
       });
@@ -132,6 +151,109 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
         _isFiltering = false;
       });
     }
+  }
+
+  /// Daftar pemain hasil filter `GET /players` (posisi, umur, nilai, liga).
+  ///
+  /// Filter dijalankan backend, jadi daftar ini memuat pemain apa pun yang
+  /// cocok, bukan hanya yang mirip dengan pemain acuan.
+  List<Widget> _buildBrowseResults(
+    BuildContext context,
+    ShortlistProvider shortlist,
+  ) {
+    if (_isFiltering) {
+      return const [
+        Padding(
+          padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
+          child: LoadingView(message: 'Memuat pemain...'),
+        ),
+      ];
+    }
+
+    if (_filterError != null) {
+      return [
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.margin,
+            vertical: AppSpacing.lg,
+          ),
+          child: EmptyStateView(
+            title: 'Gagal memuat pemain',
+            message: _filterError!,
+            icon: Icons.cloud_off_rounded,
+            actionLabel: 'Coba lagi',
+            onAction: _runBrowseQuery,
+          ),
+        ),
+      ];
+    }
+
+    if (_browseResults.isEmpty) {
+      return const [
+        Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: AppSpacing.margin,
+            vertical: AppSpacing.lg,
+          ),
+          child: EmptyStateView(
+            title: 'Tidak ada pemain cocok',
+            message:
+                'Longgarkan posisi, umur, nilai, atau liga lalu coba lagi.',
+          ),
+        ),
+      ];
+    }
+
+    const shown = 30;
+    final visible = _browseResults.take(shown).toList();
+    final position = _browseFilter.position;
+
+    return [
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.margin),
+        child: SectionHeader(
+          title: '${_browseResults.length} pemain cocok',
+          trailing: MetricBadge(
+            label: position ?? 'Filter',
+            icon: position == null ? Icons.tune : Icons.place_outlined,
+            background: AppColors.surfaceContainer,
+            foreground: AppColors.sage,
+          ),
+        ),
+      ),
+      const SizedBox(height: AppSpacing.sm),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.margin),
+        child: Column(
+          children: [
+            for (var i = 0; i < visible.length; i++) ...[
+              PlayerResultTile(
+                player: visible[i],
+                rank: i + 1,
+                isShortlisted: shortlist.contains(visible[i].id),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => PlayerDetailScreen(player: visible[i]),
+                  ),
+                ),
+                onShortlist: () => shortlist.toggle(visible[i]),
+                onCompare: () => _addToCompare(context, visible[i]),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+          ],
+        ),
+      ),
+      if (_browseResults.length > shown)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.margin),
+          child: Text(
+            'Menampilkan $shown pemain pertama dari '
+            '${_browseResults.length}. Persempit filter untuk hasil lain.',
+            style: AppTypography.bodySm(color: AppColors.sageSoft),
+          ),
+        ),
+    ];
   }
 
   @override
@@ -154,8 +276,10 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                 onPressed: () => Navigator.of(context).pop(),
               ),
             ),
-      body: SafeArea(
-        top: widget.embedded,
+      body: _mode == PlayerSearchMode.tactic
+          ? _buildTacticBody(context)
+          : SafeArea(
+              top: widget.embedded,
         bottom: false,
         child: ListView(
           padding: EdgeInsets.only(
@@ -174,7 +298,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                     title: 'Find Similar',
                     actions: [
                       MetricBadge(
-                        label: 'AI Matcher',
+                        label: 'Pencarian pemain',
                         icon: Icons.hub_outlined,
                         background: AppColors.secondaryContainer,
                         foreground: AppColors.sage,
@@ -182,7 +306,10 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                     ],
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  const _ModeToggle(),
+                  PlayerSearchModeToggle(
+                          mode: _mode,
+                          onChanged: _onModeChanged,
+                        ),
                   const SizedBox(height: AppSpacing.md),
                   _BaseSelector(
                     base: base,
@@ -252,6 +379,21 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                 },
               ),
             ),
+            const SizedBox(height: AppSpacing.sm),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.margin,
+              ),
+              child: _PositionPills(
+                selected: _browseFilter.position,
+                onSelected: (value) => _updateFilter(
+                  (current) => current.copyWith(
+                    position: value,
+                    clearPosition: value == null,
+                  ),
+                ),
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.margin,
@@ -295,7 +437,9 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
               ),
             ],
             const SizedBox(height: AppSpacing.md),
-            if (scouting.isLoading)
+            if (!_browseFilter.isEmpty) ...[
+              ..._buildBrowseResults(context, shortlist),
+            ] else if (scouting.isLoading)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
                 child: LoadingView(message: 'Menghitung kemiripan...'),
@@ -326,9 +470,9 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                   horizontal: AppSpacing.margin,
                 ),
                 child: SectionHeader(
-                  title: '${results.length} Pemain Mirip',
+                  title: '${results.length} Similar Players',
                   trailing: MetricBadge(
-                    label: 'Vektor gaya',
+                    label: 'KNN Vector',
                     icon: Icons.auto_graph,
                     background: AppColors.surfaceContainer,
                     foreground: AppColors.sage,
@@ -381,6 +525,46 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     );
   }
 
+  /// Mengganti mode tanpa membuka halaman baru.
+  void _onModeChanged(PlayerSearchMode mode) {
+    if (mode == _mode) return;
+    setState(() => _mode = mode);
+  }
+
+  /// Isi layar saat mode "By Tactic" aktif.
+  ///
+  /// Form taktik tampil di bawah sakelar mode yang sama, jadi pengguna bisa
+  /// berpindah antara By Tactic dan Similar Player tanpa pindah halaman.
+  Widget _buildTacticBody(BuildContext context) {
+    return SafeArea(
+      top: widget.embedded,
+      bottom: false,
+      child: ListView(
+        padding: EdgeInsets.only(
+          top: widget.embedded ? AppSpacing.md : AppSpacing.sm,
+          bottom: widget.embedded ? AppSpacing.navClearance : AppSpacing.lg,
+        ),
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.margin),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const ScreenHeader(title: 'Find by Tactic'),
+                PlayerSearchModeToggle(
+                  mode: PlayerSearchMode.tactic,
+                  onChanged: _onModeChanged,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          FindByTacticScreen(embedded: true, onModeChanged: _onModeChanged),
+        ],
+      ),
+    );
+  }
+
   /// Mengirim target persentil hasil slider ke `POST /scout/tactic`.
   Future<void> _applySliders(
     BuildContext context,
@@ -412,92 +596,6 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     context.read<CompareProvider>().add(player);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('${player.name} ditambahkan ke Compare')),
-    );
-  }
-}
-
-class _ModeToggle extends StatelessWidget {
-  const _ModeToggle();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceLow,
-        borderRadius: AppRadius.pillBorder,
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _ToggleTab(
-              label: 'By Tactic',
-              icon: Icons.format_shapes,
-              selected: false,
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const FindByTacticScreen()),
-                );
-              },
-            ),
-          ),
-          Expanded(
-            child: _ToggleTab(
-              label: 'Similar Player',
-              icon: Icons.hub_outlined,
-              selected: true,
-              onTap: () {},
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ToggleTab extends StatelessWidget {
-  const _ToggleTab({
-    required this.label,
-    required this.icon,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: selected ? AppColors.lime : Colors.transparent,
-      borderRadius: AppRadius.pillBorder,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: AppRadius.pillBorder,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 11),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                size: 17,
-                color: selected ? AppColors.onAccent : AppColors.sage,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: AppTypography.labelLg(
-                  color: selected ? AppColors.onAccent : AppColors.sage,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
@@ -886,9 +984,9 @@ class _FilterRow extends StatelessWidget {
           _DropdownPill<double>(
             label: filter.maxValueEur == null
                 ? 'Max value'
-                : 'Max: EUR ${(filter.maxValueEur! / 1e6).toStringAsFixed(0)} jt',
+                : 'Max: €${(filter.maxValueEur! / 1e6).toStringAsFixed(0)} jt',
             items: const [40, 60, 80, 120, 200],
-            itemLabel: (value) => '<= EUR ${value.toStringAsFixed(0)} jt',
+            itemLabel: (value) => '≤ €${value.toStringAsFixed(0)} jt',
             onSelected: onMaxValue,
           ),
           const SizedBox(width: AppSpacing.sm),
@@ -898,6 +996,36 @@ class _FilterRow extends StatelessWidget {
             itemLabel: (value) => value,
             onSelected: onLeague,
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Pill posisi spesifik (CF/ST/RW/RM/...) untuk filter `GET /players`.
+///
+/// Kode dipetakan ke label Transfermarkt oleh backend, jadi hasilnya
+/// berasal dari data sebenarnya, bukan saringan di aplikasi.
+class _PositionPills extends StatelessWidget {
+  const _PositionPills({required this.selected, required this.onSelected});
+
+  final String? selected;
+  final ValueChanged<String?> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final code in playerPositionLabels.keys) ...[
+            FilterChipPill(
+              label: code,
+              selected: selected == code,
+              onTap: () => onSelected(selected == code ? null : code),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+          ],
         ],
       ),
     );
@@ -971,7 +1099,10 @@ class _BrowseSummary extends StatelessWidget {
 
     return Align(
       alignment: Alignment.centerLeft,
-      child: MetricBadge(label: '$count pemain cocok'),
+      child: Text(
+        'Filter aktif · $count pemain',
+        style: AppTypography.bodySm(color: AppColors.sage),
+      ),
     );
   }
 }

@@ -1,5 +1,27 @@
 import 'json_value.dart';
 
+/// Kelompok posisi pada halaman Find by Tactic.
+const List<String> tacticPositionGroups = ['GK', 'DF', 'MF', 'FW'];
+
+/// Nama tampilan tiap kelompok posisi.
+const Map<String, String> tacticPositionGroupLabels = {
+  'GK': 'Kiper',
+  'DF': 'Bek',
+  'MF': 'Gelandang',
+  'FW': 'Penyerang',
+};
+
+/// Kode arketipe backend yang termasuk tiap kelompok posisi.
+///
+/// Daftar peran diambil dari kode ini, jadi peran seperti "inverted winger"
+/// hanya muncul untuk pemain sayap dan tidak pernah untuk kiper.
+const Map<String, List<String>> tacticGroupArchetypes = {
+  'GK': ['GK'],
+  'DF': ['CB', 'FB'],
+  'MF': ['DM', 'CM', 'AM'],
+  'FW': ['W', 'ST'],
+};
+
 /// Satu preset taktik beserta target persentilnya.
 class TacticPreset {
   const TacticPreset({

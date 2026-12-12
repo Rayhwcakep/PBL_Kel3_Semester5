@@ -39,7 +39,9 @@ class MatchScoreBadge extends StatelessWidget {
         effectiveDark ? AppColors.sageSoft : const Color(0xFF6C816C);
     final trackColor =
         effectiveDark ? AppColors.barTrack : const Color(0xFFE3ECDB);
-    final ringColor = effectiveDark ? AppColors.lime : const Color(0xFFB9E85B);
+    final ringColor = effectiveDark
+        ? AppColors.lime
+        : const Color(0xFF3D6B18);
 
     return SizedBox(
       width: size,

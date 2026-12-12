@@ -58,7 +58,11 @@ class PlayerAvatar extends StatelessWidget {
                   color: AppColors.surface,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(Icons.verified, size: 14, color: AppColors.lime),
+                child: Icon(
+                  Icons.verified,
+                  size: 14,
+                  color: AppColors.accentInk,
+                ),
               ),
             ),
         ],

@@ -10,6 +10,7 @@ import '../../state/shortlist_provider.dart';
 import '../../state/theme_provider.dart';
 import '../widgets/app_bars.dart';
 import '../widgets/chips.dart';
+import '../widgets/mode_toggle.dart';
 import '../widgets/pill_button.dart';
 import '../widgets/player_cards.dart';
 import '../widgets/player_avatar.dart';
@@ -18,8 +19,8 @@ import '../widgets/scout_card.dart';
 import '../widgets/section_header.dart';
 import 'compare_screen.dart';
 import 'discover_screen.dart';
-import 'find_by_tactic_screen.dart';
 import 'player_detail_screen.dart';
+import 'player_picker_screen.dart';
 import 'profile_screen.dart';
 import 'shortlist_screen.dart';
 
@@ -31,16 +32,68 @@ class DashboardScreen extends StatefulWidget {
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> {
+class _DashboardScreenState extends State<DashboardScreen>
+    with SingleTickerProviderStateMixin {
   String _positionGroup = 'FW';
+  final _searchController = TextEditingController();
+  final _scrollController = ScrollController();
+  late final AnimationController _intro;
 
   @override
   void initState() {
     super.initState();
+    _intro = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
+    )..forward();
+    _scrollController.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final provider = context.read<PlayerProvider>();
       if (provider.players.isEmpty) provider.loadPlayers();
+      if (provider.summary == null) provider.loadSummary();
     });
+  }
+
+  @override
+  void dispose() {
+    _intro.dispose();
+    _scrollController.dispose();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  /// Menambah halaman pemain berikutnya saat pengguna mendekati dasar daftar.
+  ///
+  /// Daftar dimuat bertahap (300 pemain per halaman) supaya beranda tidak
+  /// mengunduh seluruh dataset pada pembukaan pertama.
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (position.pixels < position.maxScrollExtent - 240) return;
+    context.read<PlayerProvider>().loadMore();
+  }
+
+  Future<void> _refresh() async {
+    final provider = context.read<PlayerProvider>();
+    await Future.wait([provider.loadPlayers(), provider.loadSummary()]);
+  }
+
+  /// Membungkus bagian beranda dengan animasi muncul (fade + naik halus).
+  Widget _reveal(Widget child, double start, double end) {
+    final animation = CurvedAnimation(
+      parent: _intro,
+      curve: Interval(start, end, curve: Curves.easeOutCubic),
+    );
+    return FadeTransition(
+      opacity: animation,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.035),
+          end: Offset.zero,
+        ).animate(animation),
+        child: child,
+      ),
+    );
   }
 
   @override
@@ -54,76 +107,105 @@ class _DashboardScreenState extends State<DashboardScreen> {
       body: SafeArea(
         bottom: false,
         child: RefreshIndicator(
-          color: AppColors.lime,
-          onRefresh: players.loadPlayers,
+          color: AppColors.accentInk,
+          onRefresh: _refresh,
           child: ListView(
+            controller: _scrollController,
             padding: const EdgeInsets.only(bottom: AppSpacing.navClearance),
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.margin,
-                  AppSpacing.md,
-                  AppSpacing.margin,
-                  AppSpacing.md,
-                ),
-                child: CanvasBackground(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ScreenHeader(
-                        title: 'Beranda',
-                        brand: 'Scoutify',
-                        actions: [
-                          CircleIconButton(
-                            icon: theme.isDark
-                                ? Icons.light_mode_outlined
-                                : Icons.dark_mode_outlined,
-                            onPressed: () =>
-                                context.read<ThemeProvider>().toggle(),
-                          ),
-                          CircleIconButton(
-                            icon: Icons.notifications_none,
-                            onPressed: () => _showNotifications(
-                              context,
-                              shortlist.count,
-                              players.lastLoadedAt,
+              _reveal(
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.margin,
+                    AppSpacing.md,
+                    AppSpacing.margin,
+                    AppSpacing.md,
+                  ),
+                  child: CanvasBackground(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ScreenHeader(
+                          title: 'Beranda',
+                          brand: 'Scoutify',
+                          actions: [
+                            CircleIconButton(
+                              icon: theme.isDark
+                                  ? Icons.light_mode_outlined
+                                  : Icons.dark_mode_outlined,
+                              onPressed: () =>
+                                  context.read<ThemeProvider>().toggle(),
                             ),
-                          ),
-                          _ProfileDot(
-                            initials: 'SC',
-                            onTap: () => _openProfile(context),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      const GreetingHeader(
-                        greeting: 'Halo, Scout',
-                        subtitle: 'Temukan rekrutan berikutnya',
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      SearchPill(onFilterTap: () => _openTactic(context)),
-                    ],
+                            CircleIconButton(
+                              icon: Icons.notifications_none,
+                              onPressed: () => _showNotifications(
+                                context,
+                                shortlist.count,
+                                players.lastLoadedAt,
+                              ),
+                            ),
+                            _ProfileDot(
+                              initials: 'SC',
+                              onTap: () => _openProfile(context),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        const GreetingHeader(
+                          greeting: 'Halo, Scout',
+                          subtitle: 'Temukan rekrutan berikutnya',
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        SearchPill(
+                          controller: _searchController,
+                          hint: 'Cari pemain atau klub...',
+                          onSubmitted: _submitSearch,
+                          onFilterTap: () => _openTactic(context),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
+                0,
+                0.45,
               ),
-              _SummaryRow(players: players, shortlistCount: shortlist.count),
-              const SizedBox(height: AppSpacing.lg),
-              _QuickActions(
-                onTactic: () => _openTactic(context),
-                onSimilar: () => _openSimilar(context),
-                onCompare: () => _openCompare(context),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              _RisingValue(players: players.wonderkids),
-              const SizedBox(height: AppSpacing.lg),
-              _TopPerformers(
-                players: players,
-                positionGroup: _positionGroup,
-                onGroupChanged: (value) =>
-                    setState(() => _positionGroup = value),
+              _reveal(
+                _SummaryRow(
+                  players: players,
+                  shortlistCount: shortlist.count,
+                ),
+                0.08,
+                0.5,
               ),
               const SizedBox(height: AppSpacing.lg),
-              _ShortlistSummary(shortlist: shortlist.players),
+              _reveal(
+                _QuickActions(
+                  onTactic: () => _openTactic(context),
+                  onSimilar: () => _openSimilar(context),
+                  onCompare: () => _openCompare(context),
+                ),
+                0.2,
+                0.66,
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              _reveal(_RisingValue(players: players.wonderkids), 0.3, 0.76),
+              const SizedBox(height: AppSpacing.lg),
+              _reveal(
+                _TopPerformers(
+                  players: players,
+                  positionGroup: _positionGroup,
+                  onGroupChanged: (value) =>
+                      setState(() => _positionGroup = value),
+                ),
+                0.4,
+                0.86,
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              _reveal(
+                _ShortlistSummary(shortlist: shortlist.players),
+                0.5,
+                0.96,
+              ),
             ],
           ),
         ),
@@ -132,14 +214,44 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   void _openTactic(BuildContext context) {
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => const FindByTacticScreen()));
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const DiscoverScreen(
+          embedded: false,
+          initialMode: PlayerSearchMode.tactic,
+        ),
+      ),
+    );
   }
 
   void _openSimilar(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const DiscoverScreen(embedded: false)),
+    );
+  }
+
+  /// Mencari pemain atau klub dari kotak pencarian di Home.
+  ///
+  /// Hasil tampil di [PlayerPickerScreen]; mengetuk satu hasil membuka
+  /// dossier pemain tersebut.
+  Future<void> _submitSearch(String value) async {
+    final query = value.trim();
+    if (query.isEmpty) return;
+    FocusScope.of(context).unfocus();
+
+    final player = await Navigator.of(context).push<Player>(
+      MaterialPageRoute(
+        builder: (_) => PlayerPickerScreen(
+          title: 'Hasil Pencarian',
+          subtitle: 'Pemain atau klub yang cocok dengan "$query"',
+          initialQuery: query,
+        ),
+      ),
+    );
+    if (player == null || !mounted) return;
+
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => PlayerDetailScreen(player: player)),
     );
   }
 
@@ -152,7 +264,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void _openProfile(BuildContext context) {
     Navigator.of(
       context,
-    ).push(MaterialPageRoute(builder: (_) => const ProfileScreen()));
+    ).push(MaterialPageRoute(builder: (_) => const ProfileScreen(embedded: false)));
   }
 
   void _showNotifications(
@@ -233,7 +345,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: AppColors.lime, size: 22),
+          Icon(icon, color: AppColors.accentInk, size: 22),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
@@ -243,7 +355,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: AppTypography.bodySm(color: AppColors.onForestMuted),
+                  style: AppTypography.bodySm(color: AppColors.sageSoft),
                 ),
               ],
             ),
@@ -291,8 +403,12 @@ class _SummaryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final total = players.players.isEmpty ? 1999 : players.players.length;
-    final leagues = players.leagues.length;
+    final summary = players.summary;
+    // Angka diambil dari ringkasan backend, bukan dari jumlah pemain yang
+    // sudah termuat, karena daftar dimuat bertahap per 300 pemain.
+    final total = summary?.totalPlayers ?? players.players.length;
+    final leagues = summary?.leagueCount ?? players.leagues.length;
+    final season = summary?.season ?? '';
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.margin),
@@ -301,7 +417,7 @@ class _SummaryRow extends StatelessWidget {
           Expanded(
             child: SummaryMetricCard(
               label: 'Pemain',
-              value: _compact(total),
+              value: total == 0 ? '—' : _compact(total),
               caption: 'Dianalisis',
             ),
           ),
@@ -309,8 +425,8 @@ class _SummaryRow extends StatelessWidget {
           Expanded(
             child: SummaryMetricCard(
               label: 'Liga',
-              value: leagues == 0 ? '5' : '$leagues',
-              caption: 'Musim 25/26',
+              value: leagues == 0 ? '—' : '$leagues',
+              caption: season.isEmpty ? 'Musim 25/26' : 'Musim $season',
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
@@ -458,7 +574,7 @@ class _TopPerformers extends StatelessWidget {
         children: [
           const SectionHeader(
             title: 'Pemain Terbaik 2025/26',
-            trailing: OverlineLabel('Matriks per 90'),
+            trailing: OverlineLabel('Rating 0-10'),
           ),
           const SizedBox(height: AppSpacing.sm),
           Wrap(
@@ -492,9 +608,10 @@ class _TopPerformers extends StatelessWidget {
                         RankingRow(
                           rank: i + 1,
                           player: ranked[i],
-                          value: ranked[i].metrics.goalContribution
-                              .toStringAsFixed(2),
-                          valueLabel: 'Gol / 90',
+                          // Dua desimal supaya urutan puncak yang selisihnya tipis
+                          // (mis. 9.14 vs 9.08) tidak tampil sebagai seri.
+                          value: ranked[i].rating.toStringAsFixed(2),
+                          valueLabel: 'Rating',
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute(
                               builder: (_) =>
@@ -570,7 +687,7 @@ class _ShortlistSummary extends StatelessWidget {
                         Text(
                           'Tandai pemain dari hasil pencarian untuk memantau mereka.',
                           style: AppTypography.bodySm(
-                            color: AppColors.onForestMuted,
+                            color: AppColors.sageSoft,
                           ),
                         ),
                       ],
@@ -668,7 +785,7 @@ class _ShortlistPlayerCardState extends State<_ShortlistPlayerCard> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: AppTypography.bodySm(
-                                color: AppColors.onForestMuted,
+                                color: AppColors.sageSoft,
                               ),
                             ),
                           ],
@@ -681,7 +798,7 @@ class _ShortlistPlayerCardState extends State<_ShortlistPlayerCard> {
                     children: [
                       Text(
                         player.marketValueLabel,
-                        style: AppTypography.titleMd(color: AppColors.lime),
+                        style: AppTypography.titleMd(color: AppColors.accentInk),
                       ),
                       TrendBadge(percent: player.trendPercent),
                     ],

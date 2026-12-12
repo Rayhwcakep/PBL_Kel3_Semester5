@@ -35,6 +35,7 @@ void main() {
           'npg_p90': 27.9,
           'sh_p90': 74.2
         },
+        'rating': 7.42,
         'image_url': null
       };
 
@@ -48,6 +49,7 @@ void main() {
       expect(player.marketValue, 20);
       expect(player.stat(PlayerFeature.npgP90), 0.2091);
       expect(player.percentile(PlayerFeature.shP90), 74.2);
+      expect(player.rating, 7.42);
     });
 
     test('ScoutResponse.fromJson parses backend scout response JSON fixture successfully', () {

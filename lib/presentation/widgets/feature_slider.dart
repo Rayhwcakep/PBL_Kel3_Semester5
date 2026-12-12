@@ -37,6 +37,10 @@ class FeatureSlider extends StatelessWidget {
   Widget build(BuildContext context) {
     final lowerIsBetter = goodDir < 0;
     final accent = lowerIsBetter ? AppColors.playerB : AppColors.lime;
+    // Garis slider butuh warna yang terbaca di atas permukaan terang.
+    final trackAccent = lowerIsBetter
+        ? AppColors.playerB
+        : (AppColors.isDark ? AppColors.lime : AppColors.accentInk);
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -103,10 +107,10 @@ class FeatureSlider extends StatelessWidget {
           SliderTheme(
             data: SliderTheme.of(context).copyWith(
               trackHeight: 4,
-              activeTrackColor: accent,
+              activeTrackColor: trackAccent,
               inactiveTrackColor: AppColors.barTrack,
-              thumbColor: accent,
-              overlayColor: accent.withValues(alpha: 0.14),
+              thumbColor: trackAccent,
+              overlayColor: trackAccent.withValues(alpha: 0.14),
               thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
               overlayShape: const RoundSliderOverlayShape(overlayRadius: 18),
             ),

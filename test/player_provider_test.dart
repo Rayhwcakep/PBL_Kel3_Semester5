@@ -58,4 +58,87 @@ void main() {
     expect(results.every((p) => p.marketValueEur <= limit), isTrue);
     expect(results.length, lessThan(mockPlayers.length));
   });
+
+  test(
+    'topPerformers mengurutkan berdasarkan rating, bukan gol+assist',
+    () async {
+      final provider = _provider();
+      await provider.loadPlayers();
+
+      final ranked = provider.topPerformers(positionGroup: 'MF');
+
+      expect(ranked, isNotEmpty);
+      for (var i = 1; i < ranked.length; i++) {
+        expect(ranked[i - 1].rating, greaterThanOrEqualTo(ranked[i].rating));
+      }
+    },
+  );
+
+  test('rating pemain berskala 0-10 dan tidak seragam', () async {
+    final provider = _provider();
+    await provider.loadPlayers();
+
+    expect(provider.players, isNotEmpty);
+    for (final player in provider.players) {
+      expect(player.rating, inInclusiveRange(0, 10));
+    }
+    expect(
+      provider.players.map((p) => p.rating).toSet().length,
+      greaterThan(1),
+    );
+  });
+
+  group('Pemuatan bertahap', () {
+    PlayerProvider paged() => PlayerProvider(
+      repository: ScoutingRepository(
+        service: MockScoutingService(latency: Duration.zero),
+      ),
+      pageSize: 5,
+    );
+
+    test('loadPlayers hanya mengambil halaman pertama', () async {
+      final provider = paged();
+
+      await provider.loadPlayers();
+
+      expect(provider.players.length, 5);
+      expect(provider.hasMore, isTrue);
+    });
+
+    test('loadMore menambah halaman tanpa duplikat', () async {
+      final provider = paged();
+      await provider.loadPlayers();
+
+      await provider.loadMore();
+
+      expect(provider.players.length, 10);
+      expect(provider.players.map((p) => p.id).toSet().length, 10);
+    });
+
+    test('loadMore berhenti saat seluruh dataset sudah termuat', () async {
+      final provider = paged();
+      await provider.loadPlayers();
+
+      while (provider.hasMore) {
+        await provider.loadMore();
+      }
+
+      expect(provider.players.length, mockPlayers.length);
+      expect(provider.hasMore, isFalse);
+    });
+  });
+
+  test('loadSummary membaca total pemain dan jumlah liga', () async {
+    final provider = _provider();
+    expect(provider.summary, isNull);
+
+    await provider.loadSummary();
+
+    final summary = provider.summary!;
+    expect(summary.totalPlayers, mockPlayers.length);
+    expect(
+      summary.leagueCount,
+      mockPlayers.map((p) => p.league).toSet().length,
+    );
+  });
 }

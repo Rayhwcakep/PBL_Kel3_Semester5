@@ -7,6 +7,7 @@ import '../models/feature_catalog.dart';
 import '../models/player.dart';
 import '../models/player_feature.dart';
 import '../models/player_query.dart';
+import '../models/player_summary.dart';
 import '../models/scout_response.dart';
 import '../models/scouting_criteria.dart';
 import '../models/similar_response.dart';
@@ -40,6 +41,12 @@ class ApiScoutingService implements ScoutingService {
   Future<Player> fetchPlayer(String id) async {
     final json = await _client.getJson(ApiEndpoints.player(id));
     return Player.fromJson(json);
+  }
+
+  @override
+  Future<PlayerSummary> fetchSummary() async {
+    final json = await _client.getJson(ApiEndpoints.summary);
+    return PlayerSummary.fromJson(json);
   }
 
   @override

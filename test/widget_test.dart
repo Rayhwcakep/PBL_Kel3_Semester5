@@ -12,6 +12,7 @@ import 'package:scout_ml/state/feature_catalog_provider.dart';
 import 'package:scout_ml/state/player_provider.dart';
 import 'package:scout_ml/state/scouting_provider.dart';
 import 'package:scout_ml/state/shortlist_provider.dart';
+import 'package:scout_ml/state/tactics_provider.dart';
 import 'package:scout_ml/state/theme_provider.dart';
 
 void main() {
@@ -24,6 +25,7 @@ void main() {
           ChangeNotifierProvider(create: (_) => PlayerProvider()),
           ChangeNotifierProvider(create: (_) => ScoutingProvider()),
           ChangeNotifierProvider(create: (_) => FeatureCatalogProvider()),
+          ChangeNotifierProvider(create: (_) => TacticsProvider()),
           ChangeNotifierProvider(create: (_) => ShortlistProvider()),
           ChangeNotifierProvider(create: (_) => CompareProvider()),
           ChangeNotifierProvider(create: (_) => ThemeProvider()),
@@ -39,6 +41,38 @@ void main() {
     expect(find.text('Cari Berdasarkan Taktik'), findsWidgets);
   });
 
+  testWidgets('Beranda memakai angka ringkasan, bukan jumlah pemain termuat', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          // Halaman pertama hanya 5 pemain; angka total harus tetap dari
+          // `GET /meta/summary` (12 pemain contoh).
+          ChangeNotifierProvider(create: (_) => PlayerProvider(pageSize: 5)),
+          ChangeNotifierProvider(create: (_) => ScoutingProvider()),
+          ChangeNotifierProvider(create: (_) => FeatureCatalogProvider()),
+          ChangeNotifierProvider(create: (_) => TacticsProvider()),
+          ChangeNotifierProvider(create: (_) => ShortlistProvider()),
+          ChangeNotifierProvider(create: (_) => CompareProvider()),
+          ChangeNotifierProvider(create: (_) => ThemeProvider()),
+        ],
+        child: const ScoutApp(),
+      ),
+    );
+
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text('12'), findsWidgets);
+    expect(find.text('Musim 2025/26'), findsOneWidget);
+  });
+
   testWidgets('Tombol tema mengganti mode gelap ke terang', (tester) async {
     await tester.pumpWidget(
       MultiProvider(
@@ -46,6 +80,7 @@ void main() {
           ChangeNotifierProvider(create: (_) => PlayerProvider()),
           ChangeNotifierProvider(create: (_) => ScoutingProvider()),
           ChangeNotifierProvider(create: (_) => FeatureCatalogProvider()),
+          ChangeNotifierProvider(create: (_) => TacticsProvider()),
           ChangeNotifierProvider(create: (_) => ShortlistProvider()),
           ChangeNotifierProvider(create: (_) => CompareProvider()),
           ChangeNotifierProvider(create: (_) => ThemeProvider()),
@@ -76,6 +111,7 @@ void main() {
           ChangeNotifierProvider(create: (_) => PlayerProvider()),
           ChangeNotifierProvider(create: (_) => ScoutingProvider()),
           ChangeNotifierProvider(create: (_) => FeatureCatalogProvider()),
+          ChangeNotifierProvider(create: (_) => TacticsProvider()),
           ChangeNotifierProvider(create: (_) => ShortlistProvider()),
           ChangeNotifierProvider(create: (_) => CompareProvider()),
           ChangeNotifierProvider(create: (_) => ThemeProvider()),
@@ -148,7 +184,13 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(
-      MaterialApp(theme: AppTheme.dark, home: const FindByTacticScreen()),
+      ChangeNotifierProvider(
+        create: (_) => TacticsProvider(),
+        child: MaterialApp(
+          theme: AppTheme.dark,
+          home: const FindByTacticScreen(),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -157,7 +199,13 @@ void main() {
     expect(find.text('By Tactic'), findsOneWidget);
 
     await tester.pumpWidget(
-      MaterialApp(theme: AppTheme.light, home: const FindByTacticScreen()),
+      ChangeNotifierProvider(
+        create: (_) => TacticsProvider(),
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const FindByTacticScreen(),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 

@@ -72,7 +72,7 @@ void main() {
 
     await _scrollTo(tester, find.text('Pemain Terbaik 2025/26'));
     expect(find.text('Pemain Terbaik 2025/26'), findsOneWidget);
-    expect(find.text('MATRIKS PER 90'), findsOneWidget);
+    expect(find.text('RATING 0-10'), findsOneWidget);
 
     await _scrollTo(tester, find.text('Daftar Pantauan'));
     expect(find.text('Daftar Pantauan'), findsOneWidget);

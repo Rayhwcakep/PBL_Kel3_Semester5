@@ -123,11 +123,17 @@ class PlayerDetailScreen extends StatelessWidget {
                             color: AppColors.lime,
                           ),
                           const SizedBox(width: AppSpacing.sm),
-                          Text(
-                            isShortlisted
-                                ? 'Tersimpan di Shortlist'
-                                : 'Add to Shortlist',
-                            style: AppTypography.titleMd(color: AppColors.lime),
+                          Flexible(
+                            child: Text(
+                              isShortlisted
+                                  ? 'Tersimpan di Shortlist'
+                                  : 'Add to Shortlist',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.titleMd(
+                                color: AppColors.lime,
+                              ),
+                            ),
                           ),
                         ],
                       ),
@@ -258,43 +264,60 @@ class _ValuationCard extends StatelessWidget {
               children: [
                 const OverlineLabel('Estimated Valuation'),
                 const SizedBox(height: 4),
-                Text(player.marketValueLabel, style: AppTypography.statXl()),
+                Text(
+                  player.marketValueLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.statXl(),
+                ),
               ],
             ),
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
+          const SizedBox(width: AppSpacing.sm),
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.lime,
+                    borderRadius: AppRadius.pillBorder,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.trending_up,
+                        size: 13,
+                        color: AppColors.onAccent,
+                      ),
+                      const SizedBox(width: 3),
+                      Flexible(
+                        child: Text(
+                          '${player.trendLabel} in 12m',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.labelMd(
+                            color: AppColors.onAccent,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                decoration: BoxDecoration(
-                  color: AppColors.lime,
-                  borderRadius: AppRadius.pillBorder,
+                const SizedBox(height: 6),
+                Text(
+                  'World Rank #1 (U21)',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.bodySm(color: AppColors.sageSoft),
                 ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.trending_up,
-                      size: 13,
-                      color: AppColors.onAccent,
-                    ),
-                    const SizedBox(width: 3),
-                    Text(
-                      '${player.trendLabel} in 12m',
-                      style: AppTypography.labelMd(color: AppColors.onAccent),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'World Rank #1 (U21)',
-                style: AppTypography.bodySm(color: AppColors.sageSoft),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
@@ -363,11 +386,21 @@ class _ProfileRadarCard extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.compare_arrows, size: 18, color: AppColors.lime),
+                    Icon(
+                      Icons.compare_arrows,
+                      size: 18,
+                      color: AppColors.accentInk,
+                    ),
                     const SizedBox(width: AppSpacing.sm),
-                    Text(
-                      'Compare with another player',
-                      style: AppTypography.labelLg(color: AppColors.lime),
+                    Flexible(
+                      child: Text(
+                        'Compare with another player',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.labelLg(
+                          color: AppColors.accentInk,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -425,7 +458,7 @@ class _InsightEntryCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Player Insight', style: AppTypography.titleLg()),
+                Text('Kenapa nilai pasarnya segini', style: AppTypography.titleLg()),
                 const SizedBox(height: 2),
                 Text(
                   'Kelebihan, kekurangan, dan konteks nilai pasar',
@@ -500,10 +533,18 @@ class _SeasonStatsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = player.metrics;
     final tiles = <(String, String, String)>[
-      ('Goals', m.goals.toStringAsFixed(2), 'Top 4%'),
-      ('Assists', m.assists.toStringAsFixed(2), 'Top 2%'),
-      ('Shots', m.shots.toStringAsFixed(2), 'Top 6%'),
-      ('On Target', m.onTarget.toStringAsFixed(2), 'Top 8%'),
+      ('Goals', m.goals.toStringAsFixed(2), _topLabel(PlayerFeature.npgP90)),
+      (
+        'Assists',
+        m.assists.toStringAsFixed(2),
+        _topLabel(PlayerFeature.astP90),
+      ),
+      ('Shots', m.shots.toStringAsFixed(2), _topLabel(PlayerFeature.shP90)),
+      (
+        'On Target',
+        m.onTarget.toStringAsFixed(2),
+        _topLabel(PlayerFeature.sotP90),
+      ),
     ];
 
     return ScoutCard(
@@ -521,7 +562,7 @@ class _SeasonStatsCard extends StatelessWidget {
             physics: const NeverScrollableScrollPhysics(),
             mainAxisSpacing: AppSpacing.sm,
             crossAxisSpacing: AppSpacing.sm,
-            childAspectRatio: 1.9,
+            childAspectRatio: 1.45,
             children: [
               for (final tile in tiles)
                 _StatTile(label: tile.$1, value: tile.$2, badge: tile.$3),
@@ -541,24 +582,47 @@ class _SeasonStatsCard extends StatelessWidget {
               children: [
                 Icon(Icons.schedule, size: 17, color: AppColors.sage),
                 const SizedBox(width: AppSpacing.sm),
-                Text('Minutes Played:', style: AppTypography.bodySm()),
-                const SizedBox(width: 6),
-                Text(
-                  '${player.minutesPlayed} min',
-                  style: AppTypography.titleMd().copyWith(fontSize: 14),
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: 'Minutes Played: ',
+                          style: AppTypography.bodySm(),
+                        ),
+                        TextSpan(
+                          text: '${player.minutesPlayed} min',
+                          style: AppTypography.titleMd().copyWith(fontSize: 14),
+                        ),
+                      ],
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-                const Spacer(),
-                if (player.matches > 0)
+                if (player.matches > 0) ...[
+                  const SizedBox(width: AppSpacing.sm),
                   Text(
                     '${player.matches} matches',
                     style: AppTypography.titleMd().copyWith(fontSize: 14),
                   ),
+                ],
               ],
             ),
           ),
         ],
       ),
     );
+  }
+
+  /// Label "Top N%" dari persentil asli. Persentil tinggi berarti peringkat
+  /// atas, jadi N = 100 - persentil. Bila data persentil tidak tersedia,
+  /// tampilkan tanda hubung agar tidak mengarang angka.
+  String _topLabel(PlayerFeature feature) {
+    if (!player.percentiles.containsKey(feature)) return '—';
+    final percentile = player.percentile(feature).clamp(0, 100).toDouble();
+    final top = (100 - percentile).round().clamp(1, 100);
+    return 'Top $top%';
   }
 }
 
@@ -585,18 +649,14 @@ class _StatTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  style: AppTypography.bodySm(color: AppColors.sageSoft),
-                ),
-              ),
-              MetricBadge(label: badge),
-            ],
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.bodySm(color: AppColors.sageSoft),
           ),
           Text(value, style: AppTypography.statMd()),
+          MetricBadge(label: badge),
         ],
       ),
     );
@@ -627,11 +687,11 @@ class _AiDossierCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.auto_awesome, size: 18, color: AppColors.lime),
+              Icon(Icons.auto_awesome, size: 18, color: AppColors.accentInk),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
-                  'AI Scout Dossier',
+                  'Catatan Scout',
                   style: AppTypography.headlineMd(),
                 ),
               ),
@@ -940,7 +1000,15 @@ class _SimilarSection extends StatelessWidget {
             Expanded(
               child: Text('Pemain Mirip', style: AppTypography.headlineMd()),
             ),
-            Text('Kecocokan Profil', style: AppTypography.bodySm()),
+            const SizedBox(width: AppSpacing.sm),
+            Flexible(
+              child: Text(
+                'Kemiripan dengan profil ini',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.bodySm(),
+              ),
+            ),
           ],
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -1006,9 +1074,13 @@ class _SimilarCard extends StatelessWidget {
                   style: AppTypography.bodySm(color: AppColors.sage),
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  player.marketValueLabel,
-                  style: AppTypography.titleMd().copyWith(fontSize: 13),
+                Flexible(
+                  child: Text(
+                    player.marketValueLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.titleMd().copyWith(fontSize: 13),
+                  ),
                 ),
               ],
             ),

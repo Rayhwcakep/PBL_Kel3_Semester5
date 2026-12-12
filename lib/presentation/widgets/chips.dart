@@ -114,11 +114,10 @@ class MetricBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg =
-        background ??
-        (AppColors.isDark ? AppColors.primaryFixed : AppColors.lime);
+    final bg = background ?? AppColors.primaryFixed;
     final fg =
-        foreground ?? (AppColors.isDark ? AppColors.lime : AppColors.onAccent);
+        foreground ??
+        (AppColors.isDark ? AppColors.lime : AppColors.accentInk);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
@@ -135,7 +134,14 @@ class MetricBadge extends StatelessWidget {
             Icon(icon, size: 13, color: fg),
             const SizedBox(width: 4),
           ],
-          Text(label, style: AppTypography.labelMd(color: fg)),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.labelMd(color: fg),
+            ),
+          ),
         ],
       ),
     );

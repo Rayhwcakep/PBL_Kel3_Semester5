@@ -67,12 +67,15 @@ class _NavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final activeBg = AppColors.isDark ? AppColors.lime : AppColors.forest;
+    final activeFg = AppColors.isDark ? AppColors.onAccent : AppColors.lime;
+
     return Semantics(
       selected: active,
       button: true,
       label: item.label,
       child: Material(
-        color: active ? AppColors.lime : Colors.transparent,
+        color: active ? activeBg : Colors.transparent,
         borderRadius: AppRadius.pillBorder,
         child: InkWell(
           onTap: onTap,
@@ -82,7 +85,7 @@ class _NavButton extends StatelessWidget {
             child: Icon(
               active ? item.activeIcon : item.icon,
               size: 22,
-              color: active ? AppColors.onAccent : AppColors.sageSoft,
+              color: active ? activeFg : AppColors.sageSoft,
             ),
           ),
         ),
@@ -141,8 +144,11 @@ class _LabeledButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final activeBg = AppColors.isDark ? AppColors.lime : AppColors.forest;
+    final activeFg = AppColors.isDark ? AppColors.onAccent : AppColors.lime;
+
     return Material(
-      color: active ? AppColors.lime : Colors.transparent,
+      color: active ? activeBg : Colors.transparent,
       borderRadius: AppRadius.pillBorder,
       child: InkWell(
         onTap: onTap,
@@ -155,13 +161,13 @@ class _LabeledButton extends StatelessWidget {
               Icon(
                 active ? item.activeIcon : item.icon,
                 size: 20,
-                color: active ? AppColors.onAccent : AppColors.sageSoft,
+                color: active ? activeFg : AppColors.sageSoft,
               ),
               if (active) ...[
                 const SizedBox(width: AppSpacing.sm),
                 Text(
                   item.label,
-                  style: AppTypography.labelLg(color: AppColors.onAccent),
+                  style: AppTypography.labelLg(color: activeFg),
                 ),
               ],
             ],

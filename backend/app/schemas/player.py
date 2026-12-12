@@ -62,6 +62,13 @@ class PlayerOut(BaseModel):
         default_factory=dict,
         description="Persentil statistik di antara pemain searketipe (0-100).",
     )
+    rating: float | None = Field(
+        None,
+        description=(
+            "Rating performa musim 0-10: persentil statistik berbobot per peran, "
+            "dikoreksi menit bermain. Bisa dibandingkan antar posisi."
+        ),
+    )
 
 
 class PlayerDetailOut(PlayerOut):

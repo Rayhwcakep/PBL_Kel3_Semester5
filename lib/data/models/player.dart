@@ -93,6 +93,7 @@ class Player {
     this.matches = 0,
     this.percentiles = const {},
     this.context = const PlayerContext(),
+    this.rating = 0,
     this.imageUrl,
   });
 
@@ -127,7 +128,7 @@ class Player {
   /// Nilai pasar dalam juta Euro.
   final double marketValue;
 
-  /// Nilai pasar dalam satuan Euro mentah (mis. 200_000_000 untuk EUR 200 jt).
+  /// Nilai pasar dalam satuan Euro mentah (mis. 200_000_000 untuk €200 jt).
   double get marketValueEur => marketValue * 1e6;
 
   /// Perubahan nilai pasar satu tahun terakhir (persen), mis. 25 = +25%.
@@ -144,6 +145,14 @@ class Player {
 
   /// Variabel konteks dari backend.
   final PlayerContext context;
+
+  /// Rating performa musim 0-10 dari backend.
+  ///
+  /// Dihitung dari persentil statistik yang dibobot sesuai peran (bek dinilai
+  /// dari bertahan, striker dari gol) lalu dikoreksi menit bermain. Karena
+  /// setiap posisi dinilai dengan ukurannya sendiri, angka ini boleh
+  /// dibandingkan antar posisi.
+  final double rating;
 
   /// Foto pemain (opsional). Bila kosong, UI memakai inisial.
   final String? imageUrl;
@@ -189,6 +198,9 @@ class Player {
   }
 
   /// Rata-rata persentil pada sumbu pemain ini (0-100).
+  ///
+  /// Ini hanya ringkasan bentuk radar, bukan rating musim. Untuk peringkat
+  /// pakai [rating] yang datang dari backend.
   double get overall {
     final axes = radarAxes;
     if (axes.isEmpty) return 0;
@@ -204,17 +216,18 @@ class Player {
     return (parts.first[0] + parts.last[0]).toUpperCase();
   }
 
-  /// Label nilai pasar, mis. 200 -> "EUR 200 jt", 0.5 -> "EUR 500 rb".
+  /// Label nilai pasar dengan simbol mata uang, mis. 200 -> "€200 jt",
+  /// 0.5 -> "€500 rb".
   String get marketValueLabel {
     if (marketValue <= 0) return '-';
     if (marketValue >= 1) {
       final valueStr = marketValue % 1 == 0
           ? marketValue.toInt().toString()
           : marketValue.toStringAsFixed(1);
-      return 'EUR $valueStr jt';
+      return '€$valueStr jt';
     }
     final thousands = (marketValue * 1000).round();
-    return 'EUR $thousands rb';
+    return '€$thousands rb';
   }
 
   /// Label tren, mis. "+25%".
@@ -264,6 +277,7 @@ class Player {
       stats: stats ?? this.stats,
       percentiles: percentiles ?? this.percentiles,
       context: context,
+      rating: rating,
       imageUrl: imageUrl,
     );
   }
@@ -303,6 +317,7 @@ class Player {
       stats: stats,
       percentiles: percentiles,
       context: PlayerContext.fromJson(_asMap(json['context'])),
+      rating: _toDouble(json['rating']),
       imageUrl: json['image_url'] as String?,
     );
   }
@@ -328,6 +343,7 @@ class Player {
     'percentiles': {
       for (final entry in percentiles.entries) entry.key.jsonKey: entry.value,
     },
+    'rating': rating,
     'image_url': imageUrl,
   };
 

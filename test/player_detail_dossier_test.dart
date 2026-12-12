@@ -47,7 +47,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(
-      find.text('AI Scout Dossier'),
+      find.text('Catatan Scout'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
@@ -62,14 +62,14 @@ void main() {
       await pumpDossier(tester, theme);
 
       expect(tester.takeException(), isNull);
-      expect(find.text('AI Scout Dossier'), findsOneWidget);
+      expect(find.text('Catatan Scout'), findsOneWidget);
       expect(find.text('Gaya main'), findsOneWidget);
       expect(find.text('Kelebihan'), findsOneWidget);
       expect(find.text('Yang perlu dilatih'), findsOneWidget);
       expect(find.textContaining('Paling kuat '), findsOneWidget);
 
       final dossier = find.ancestor(
-        of: find.text('AI Scout Dossier'),
+        of: find.text('Catatan Scout'),
         matching: find.byType(ScoutCard),
       );
       expect(dossier, findsOneWidget);

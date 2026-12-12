@@ -4,20 +4,61 @@ import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
-import '../../data/mock/mock_tactics.dart';
-import '../../data/models/scouting_criteria.dart';
-import '../../data/models/tactical_archetype.dart';
+import '../../data/mock/mock_tactics.dart' show mockCompetitions;
+import '../../data/models/player_feature.dart';
+import '../../data/models/tactics_catalog.dart';
 import '../../state/scouting_provider.dart';
+import '../../state/tactics_provider.dart';
 import '../widgets/chips.dart';
+import '../widgets/loading_view.dart';
+import '../widgets/mode_toggle.dart';
 import '../widgets/percentile_bar.dart';
 import '../widgets/pill_button.dart';
 import '../widgets/scout_card.dart';
 import '../widgets/section_header.dart';
 import 'discover_screen.dart';
 
-/// Halaman "Find by Tactic" — menyusun kriteria KNN dari archetype taktik.
+/// Satu pilihan peran: arketipe backend + preset taktiknya.
+class _PresetOption {
+  const _PresetOption({required this.archetype, required this.preset});
+
+  final TacticArchetypeInfo archetype;
+  final TacticPreset preset;
+
+  /// Kunci unik, mis. `ST:poacher`.
+  String get id => '${archetype.archetype}:${preset.key}';
+}
+
+/// Ikon tiap kode arketipe backend.
+const Map<String, IconData> _archetypeIcons = {
+  'GK': Icons.back_hand_outlined,
+  'CB': Icons.shield_outlined,
+  'FB': Icons.swap_horiz,
+  'DM': Icons.anchor,
+  'CM': Icons.hub_outlined,
+  'AM': Icons.auto_awesome,
+  'W': Icons.open_in_full,
+  'ST': Icons.gps_fixed,
+};
+
+/// Form "Find by Tactic" — menyusun kriteria KNN dari archetype taktik.
+///
+/// Bisa dipakai sebagai halaman penuh atau ditanam di [DiscoverScreen].
 class FindByTacticScreen extends StatefulWidget {
-  const FindByTacticScreen({super.key});
+  const FindByTacticScreen({
+    super.key,
+    this.embedded = false,
+    this.onModeChanged,
+  });
+
+  /// True bila tampil di dalam [DiscoverScreen] tanpa Scaffold/AppBar.
+  final bool embedded;
+
+  /// Dipanggil saat pengguna memilih mode lain lewat sakelar.
+  ///
+  /// Saat tertanam, DiscoverScreen yang mengganti isi layar tanpa membuka
+  /// halaman baru.
+  final ValueChanged<PlayerSearchMode>? onModeChanged;
 
   @override
   State<FindByTacticScreen> createState() => _FindByTacticScreenState();
@@ -25,16 +66,66 @@ class FindByTacticScreen extends StatefulWidget {
 
 class _FindByTacticScreenState extends State<FindByTacticScreen> {
   String _positionGroup = 'FW';
-  String _archetypeId = mockArchetypes.first.id;
+
+  /// Id pilihan aktif (`ST:poacher`). `null` berarti pakai pilihan pertama
+  /// pada kelompok posisi yang sedang dibuka.
+  String? _presetId;
   RangeValues _ageRange = const RangeValues(16, 25);
   double _maxValue = 75;
   final Set<String> _competitions = {'Premier League', 'Bundesliga'};
 
-  TacticalArchetype get _archetype =>
-      mockArchetypes.firstWhere((item) => item.id == _archetypeId);
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<TacticsProvider>().load();
+    });
+  }
+
+  /// Preset yang wajar untuk kelompok posisi terpilih.
+  ///
+  /// Sumbernya `GET /meta/tactics`: kiper hanya mendapat preset GK, bek
+  /// mendapat CB/FB, dan seterusnya.
+  List<_PresetOption> _optionsFor(TacticsCatalog catalog) {
+    final options = <_PresetOption>[];
+    for (final code in tacticGroupArchetypes[_positionGroup] ?? const []) {
+      final info = catalog.archetype(code);
+      if (info == null) continue;
+      for (final preset in info.presets) {
+        options.add(_PresetOption(archetype: info, preset: preset));
+      }
+    }
+    return options;
+  }
+
+  _PresetOption? _resolve(List<_PresetOption> options) {
+    if (options.isEmpty) return null;
+    for (final option in options) {
+      if (option.id == _presetId) return option;
+    }
+    return options.first;
+  }
 
   @override
   Widget build(BuildContext context) {
+    final tactics = context.watch<TacticsProvider>();
+    final catalog = tactics.catalog;
+    final children = catalog == null
+        ? _placeholderChildren(tactics)
+        : _formChildren(catalog);
+
+    if (widget.embedded) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.margin),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: AppColors.canvas,
       appBar: AppBar(
@@ -49,7 +140,7 @@ class _FindByTacticScreenState extends State<FindByTacticScreen> {
             icon: const Icon(Icons.refresh, size: 17),
             label: Text(
               'Reset',
-              style: AppTypography.labelLg(color: AppColors.sage),
+              style: AppTypography.labelLg(color: AppColors.accentInk),
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
@@ -65,59 +156,129 @@ class _FindByTacticScreenState extends State<FindByTacticScreen> {
             AppSpacing.lg,
           ),
           children: [
-            const _ModeToggle(),
-            const SizedBox(height: AppSpacing.md),
-            _PositionGroupRow(
-              selected: _positionGroup,
-              onChanged: (value) => setState(() => _positionGroup = value),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            SectionHeader(
-              title: 'Tactical Archetype',
-              subtitle: 'Select core attacking system role',
-              trailing: const MetricBadge(label: '4 Presets'),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            _ArchetypeGrid(
-              selectedId: _archetypeId,
-              onSelected: (value) => setState(() => _archetypeId = value),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            _DnaMatrix(archetype: _archetype),
-            const SizedBox(height: AppSpacing.lg),
-            _SearchEnvelope(
-              ageRange: _ageRange,
-              maxValue: _maxValue,
-              competitions: _competitions,
-              onAgeChanged: (value) => setState(() => _ageRange = value),
-              onValueChanged: (value) => setState(() => _maxValue = value),
-              onCompetitionToggle: (value) => setState(() {
-                if (_competitions.contains(value)) {
-                  _competitions.remove(value);
-                } else {
-                  _competitions.add(value);
+            PlayerSearchModeToggle(
+              mode: PlayerSearchMode.tactic,
+              onChanged: (mode) {
+                if (mode == PlayerSearchMode.similar) {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const DiscoverScreen(embedded: false),
+                    ),
+                  );
                 }
-              }),
+              },
             ),
-            const SizedBox(height: AppSpacing.lg),
-            const _IndexMatchPreview(),
             const SizedBox(height: AppSpacing.md),
-            PillButton(
-              label: 'Find Players',
-              icon: Icons.person_search,
-              trailingIcon: Icons.arrow_forward,
-              onPressed: _submit,
-            ),
+            ...children,
           ],
         ),
       ),
     );
   }
 
+  /// Tampilan saat katalog peran belum siap (memuat atau gagal).
+  List<Widget> _placeholderChildren(TacticsProvider tactics) {
+    if (tactics.error != null) {
+      return [
+        ScoutCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Peran taktik gagal dimuat',
+                style: AppTypography.titleMd(),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                tactics.error!,
+                style: AppTypography.bodySm(color: AppColors.sageSoft),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              TextButton.icon(
+                onPressed: tactics.load,
+                icon: const Icon(Icons.refresh, size: 17),
+                label: const Text('Coba lagi'),
+              ),
+            ],
+          ),
+        ),
+      ];
+    }
+
+    return const [
+      Padding(
+        padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
+        child: LoadingView(message: 'Memuat peran taktik...'),
+      ),
+    ];
+  }
+
+  /// Isi form, dipakai baik saat tertanam maupun sebagai halaman penuh.
+  List<Widget> _formChildren(TacticsCatalog catalog) {
+    final options = _optionsFor(catalog);
+    final selected = _resolve(options);
+
+    return [
+      _PositionGroupRow(
+        selected: _positionGroup,
+        onChanged: (value) => setState(() {
+          _positionGroup = value;
+          _presetId = null;
+        }),
+      ),
+      const SizedBox(height: AppSpacing.md),
+      SectionHeader(
+        title: 'Tactical Archetype',
+        subtitle:
+            'Peran yang wajar untuk posisi ${tacticPositionGroupLabels[_positionGroup] ?? _positionGroup}',
+        trailing: MetricBadge(label: '${options.length} Presets'),
+      ),
+      const SizedBox(height: AppSpacing.sm),
+      if (options.isEmpty)
+        _EmptyPresets(group: _positionGroup)
+      else
+        _ArchetypeGrid(
+          options: options,
+          selectedId: selected?.id,
+          onSelected: (value) => setState(() => _presetId = value),
+        ),
+      if (selected != null) ...[
+        const SizedBox(height: AppSpacing.lg),
+        _DnaMatrix(preset: selected.preset),
+      ],
+      const SizedBox(height: AppSpacing.lg),
+      _SearchEnvelope(
+        ageRange: _ageRange,
+        maxValue: _maxValue,
+        competitions: _competitions,
+        onAgeChanged: (value) => setState(() => _ageRange = value),
+        onValueChanged: (value) => setState(() => _maxValue = value),
+        onCompetitionToggle: (value) => setState(() {
+          if (_competitions.contains(value)) {
+            _competitions.remove(value);
+          } else {
+            _competitions.add(value);
+          }
+        }),
+      ),
+      const SizedBox(height: AppSpacing.lg),
+      if (selected != null) ...[
+        _IndexMatchPreview(option: selected),
+        const SizedBox(height: AppSpacing.md),
+      ],
+      PillButton(
+        label: 'Find Players',
+        icon: Icons.person_search,
+        trailingIcon: Icons.arrow_forward,
+        onPressed: selected == null ? null : () => _submit(selected),
+      ),
+    ];
+  }
+
   void _reset() {
     setState(() {
       _positionGroup = 'FW';
-      _archetypeId = mockArchetypes.first.id;
+      _presetId = null;
       _ageRange = const RangeValues(16, 25);
       _maxValue = 75;
       _competitions
@@ -126,119 +287,35 @@ class _FindByTacticScreenState extends State<FindByTacticScreen> {
     });
   }
 
-  void _submit() {
+  Future<void> _submit(_PresetOption option) async {
     final scouting = context.read<ScoutingProvider>();
     // DNA taktik berisi persentil 0-100, jadi dikirim sebagai slider ke
     // `POST /scout/tactic`; backend yang mengubahnya menjadi angka per-90.
+    final sliders = <PlayerFeature, double>{};
+    for (final entry in option.preset.targets.entries) {
+      final feature = PlayerFeature.fromJsonKey(entry.key);
+      if (feature != null) sliders[feature] = entry.value;
+    }
+
     scouting.applyCriteria(
-      sliders: _archetype.toFeatureValues(),
-      archetype: ScoutingCriteria.archetypeForPositionGroup(_positionGroup),
+      sliders: sliders,
+      archetype: option.archetype.archetype,
       league: _competitions.isNotEmpty ? _competitions.first : null,
       maxAge: _ageRange.end.round(),
       maxValue: _maxValue,
     );
-    scouting.runScout();
+    await scouting.runScout();
+    if (!mounted) return;
+
+    // Saat tertanam, hasil tampil di layar yang sama: pindah ke mode Similar
+    // Player, bukan membuka halaman baru.
+    if (widget.embedded) {
+      widget.onModeChanged?.call(PlayerSearchMode.similar);
+      return;
+    }
+
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const DiscoverScreen(embedded: false)),
-    );
-  }
-}
-
-class _ModeToggle extends StatelessWidget {
-  const _ModeToggle();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceLow,
-        borderRadius: AppRadius.pillBorder,
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _ToggleTab(
-              label: 'By Tactic',
-              icon: Icons.format_shapes,
-              selected: true,
-              onTap: () {},
-            ),
-          ),
-          Expanded(
-            child: _ToggleTab(
-              label: 'Similar Player',
-              icon: Icons.hub_outlined,
-              selected: false,
-              onTap: () {
-                ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    duration: Duration(seconds: 4),
-                    content: Text(
-                      'Atur taktik dan kriteria dulu di halaman ini, lalu tekan Find Players untuk melihat hasil.',
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ToggleTab extends StatelessWidget {
-  const _ToggleTab({
-    required this.label,
-    required this.icon,
-    required this.selected,
-    this.onTap,
-  });
-
-  final String label;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final selectedFg = AppColors.isDark ? AppColors.lime : AppColors.onForest;
-    final foreground = selected ? selectedFg : AppColors.sage;
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: AppRadius.pillBorder,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 11),
-          decoration: BoxDecoration(
-            color: selected ? AppColors.forest : Colors.transparent,
-            borderRadius: AppRadius.pillBorder,
-            border: selected && AppColors.isDark
-                ? Border.all(color: AppColors.lime.withValues(alpha: 0.35))
-                : null,
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 17, color: foreground),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.labelLg(color: foreground),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
@@ -258,7 +335,10 @@ class _PositionGroupRow extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text('POSITION GROUP', style: AppTypography.overline()),
-            Text('Attackers Focus', style: AppTypography.bodySm()),
+            Text(
+              tacticPositionGroupLabels[selected] ?? selected,
+              style: AppTypography.bodySm(color: AppColors.sage),
+            ),
           ],
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -283,67 +363,89 @@ class _PositionGroupRow extends StatelessWidget {
 }
 
 class _ArchetypeGrid extends StatelessWidget {
-  const _ArchetypeGrid({required this.selectedId, required this.onSelected});
+  const _ArchetypeGrid({
+    required this.options,
+    required this.selectedId,
+    required this.onSelected,
+  });
 
-  final String selectedId;
+  final List<_PresetOption> options;
+  final String? selectedId;
   final ValueChanged<String> onSelected;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
+    final rows = <Widget>[];
+    for (var i = 0; i < options.length; i += 2) {
+      final left = options[i];
+      final right = i + 1 < options.length ? options[i + 1] : null;
+      rows.add(
         Row(
           children: [
             Expanded(
               child: _ArchetypeTile(
-                archetype: mockArchetypes[0],
-                selected: mockArchetypes[0].id == selectedId,
-                onTap: () => onSelected(mockArchetypes[0].id),
+                option: left,
+                selected: left.id == selectedId,
+                onTap: () => onSelected(left.id),
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
-              child: _ArchetypeTile(
-                archetype: mockArchetypes[3],
-                selected: mockArchetypes[3].id == selectedId,
-                onTap: () => onSelected(mockArchetypes[3].id),
-              ),
+              child: right == null
+                  ? const SizedBox.shrink()
+                  : _ArchetypeTile(
+                      option: right,
+                      selected: right.id == selectedId,
+                      onTap: () => onSelected(right.id),
+                    ),
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.sm),
-        Row(
-          children: [
-            Expanded(
-              child: _ArchetypeTile(
-                archetype: mockArchetypes[1],
-                selected: mockArchetypes[1].id == selectedId,
-                onTap: () => onSelected(mockArchetypes[1].id),
-              ),
+      );
+      if (i + 2 < options.length) {
+        rows.add(const SizedBox(height: AppSpacing.sm));
+      }
+    }
+
+    return Column(children: rows);
+  }
+}
+
+/// Keadaan saat backend belum menyediakan preset untuk kelompok posisi ini.
+class _EmptyPresets extends StatelessWidget {
+  const _EmptyPresets({required this.group});
+
+  final String group;
+
+  @override
+  Widget build(BuildContext context) {
+    return ScoutCard(
+      color: AppColors.surfaceLow,
+      child: Row(
+        children: [
+          Icon(Icons.info_outline, color: AppColors.sage, size: 22),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              'Belum ada preset untuk posisi '
+              '${tacticPositionGroupLabels[group] ?? group}. Coba posisi lain.',
+              style: AppTypography.bodySm(color: AppColors.sage),
             ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: _ArchetypeTile(
-                archetype: mockArchetypes[2],
-                selected: mockArchetypes[2].id == selectedId,
-                onTap: () => onSelected(mockArchetypes[2].id),
-              ),
-            ),
-          ],
-        ),
-      ],
+          ),
+        ],
+      ),
     );
   }
 }
 
 class _ArchetypeTile extends StatelessWidget {
   const _ArchetypeTile({
-    required this.archetype,
+    required this.option,
     required this.selected,
     required this.onTap,
   });
 
-  final TacticalArchetype archetype;
+  final _PresetOption option;
   final bool selected;
   final VoidCallback onTap;
 
@@ -383,7 +485,8 @@ class _ArchetypeTile extends StatelessWidget {
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
-                      archetype.icon,
+                      _archetypeIcons[option.archetype.archetype] ??
+                          Icons.sports_soccer,
                       size: 19,
                       color: selected ? AppColors.lime : AppColors.sage,
                     ),
@@ -420,12 +523,19 @@ class _ArchetypeTile extends StatelessWidget {
                   style: AppTypography.overline(color: AppColors.lime),
                 ),
               Text(
-                archetype.name,
+                option.preset.label,
                 style: AppTypography.titleMd(color: foreground),
               ),
               const SizedBox(height: 2),
               Text(
-                archetype.description,
+                option.archetype.label,
+                style: AppTypography.labelMd(
+                  color: selected ? AppColors.lime : AppColors.sageSoft,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                option.preset.description,
                 style: AppTypography.bodySm(
                   color: selected ? AppColors.onForestMuted : AppColors.sage,
                 ),
@@ -439,12 +549,29 @@ class _ArchetypeTile extends StatelessWidget {
 }
 
 class _DnaMatrix extends StatelessWidget {
-  const _DnaMatrix({required this.archetype});
+  const _DnaMatrix({required this.preset});
 
-  final TacticalArchetype archetype;
+  final TacticPreset preset;
+
+  /// Tingkat kualitatif dari nilai persentil target backend.
+  static String _levelFor(double value) {
+    if (value >= 70) return 'High';
+    if (value >= 40) return 'Medium';
+    return 'Low';
+  }
 
   @override
   Widget build(BuildContext context) {
+    final metrics = [
+      for (final entry in preset.targets.entries)
+        if (PlayerFeature.fromJsonKey(entry.key) case final feature?)
+          (
+            label: feature.label,
+            value: entry.value,
+            level: _levelFor(entry.value),
+          ),
+    ];
+
     return ScoutCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -457,15 +584,12 @@ class _DnaMatrix extends StatelessWidget {
                   style: AppTypography.headlineMd(),
                 ),
               ),
-              const MetricBadge(
-                label: 'Disesuaikan Model',
-                icon: Icons.auto_awesome,
-              ),
+              const MetricBadge(label: 'Disesuaikan', icon: Icons.auto_awesome),
               const SizedBox(width: AppSpacing.sm),
               Column(
                 children: [
                   Text(
-                    '${archetype.dna.length}',
+                    '${metrics.length}',
                     style: AppTypography.statMd().copyWith(fontSize: 20),
                   ),
                   const OverlineLabel('Metrik'),
@@ -474,7 +598,7 @@ class _DnaMatrix extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.md),
-          for (final metric in archetype.dna)
+          for (final metric in metrics)
             PercentileBar(
               label: metric.label,
               value: metric.value,
@@ -524,7 +648,15 @@ class _SearchEnvelope extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Player Age', style: AppTypography.titleMd()),
+              Expanded(
+                child: Text(
+                  'Player Age',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.titleMd(),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
               Text(
                 '${ageRange.start.round()} - ${ageRange.end.round()} yrs',
                 style: AppTypography.statMd().copyWith(fontSize: 20),
@@ -540,7 +672,7 @@ class _SearchEnvelope extends StatelessWidget {
               '${ageRange.start.round()}',
               '${ageRange.end.round()}',
             ),
-            activeColor: AppColors.lime,
+            activeColor: AppColors.isDark ? AppColors.lime : AppColors.accentInk,
             inactiveColor: AppColors.barTrack,
             onChanged: onAgeChanged,
           ),
@@ -548,10 +680,15 @@ class _SearchEnvelope extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Maximum Transfer Valuation',
-                style: AppTypography.titleMd(),
+              Expanded(
+                child: Text(
+                  'Maximum Transfer Valuation',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.titleMd(),
+                ),
               ),
+              const SizedBox(width: AppSpacing.sm),
               MetricBadge(label: '€${maxValue.toStringAsFixed(0)}M'),
             ],
           ),
@@ -560,14 +697,22 @@ class _SearchEnvelope extends StatelessWidget {
             min: 0,
             max: 150,
             divisions: 30,
-            activeColor: AppColors.lime,
+            activeColor: AppColors.isDark ? AppColors.lime : AppColors.accentInk,
             inactiveColor: AppColors.barTrack,
             onChanged: onValueChanged,
           ),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('€0M (Free agent)', style: AppTypography.labelMd()),
+              Expanded(
+                child: Text(
+                  '€0M (Free agent)',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.labelMd(),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
               Text('Cap: €150M', style: AppTypography.labelMd()),
             ],
           ),
@@ -596,7 +741,9 @@ class _SearchEnvelope extends StatelessWidget {
 }
 
 class _IndexMatchPreview extends StatelessWidget {
-  const _IndexMatchPreview();
+  const _IndexMatchPreview({required this.option});
+
+  final _PresetOption option;
 
   @override
   Widget build(BuildContext context) {
@@ -607,30 +754,36 @@ class _IndexMatchPreview extends StatelessWidget {
           CircleAvatar(
             radius: 22,
             backgroundColor: AppColors.primaryFixed,
-            child: Icon(Icons.person, color: AppColors.lime),
+            child: Icon(
+              _archetypeIcons[option.archetype.archetype] ??
+                  Icons.sports_soccer,
+              color: AppColors.accentInk,
+            ),
           ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    const MetricBadge(label: '96% Index Match'),
-                    const SizedBox(width: 6),
+                    MetricBadge(label: option.archetype.label),
                     Text(
-                      'Real Madrid',
+                      'Rekomendasi',
                       style: AppTypography.bodySm(color: AppColors.sage),
                     ),
                   ],
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Vinicius Jr. Style Cohort',
+                  'Profil ${option.preset.label}',
                   style: AppTypography.titleMd(),
                 ),
                 Text(
-                  '42 candidates align with inverted winger profile',
+                  option.preset.description,
                   style: AppTypography.bodySm(color: AppColors.sageSoft),
                 ),
               ],

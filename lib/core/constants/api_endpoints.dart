@@ -34,6 +34,9 @@ class ApiEndpoints {
   /// Preset taktik per arketipe.
   static const String tactics = '/meta/tactics';
 
+  /// Angka ringkas dataset: total pemain, jumlah liga, musim.
+  static const String summary = '/meta/summary';
+
   /// Endpoint utama: pencarian pemain dengan KNN + penjelasan SHAP.
   static const String scout = '/scout';
 

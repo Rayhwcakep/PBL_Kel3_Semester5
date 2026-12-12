@@ -23,9 +23,9 @@ DEFAULT_MIN_PCT_GAP: float = 10.0
 _CONTEXT_LABELS = {
     "Age": "Usia",
     "Min": "Menit main",
-    "start_rate": "Rasio jadi starter",
-    "plus_p90": "Plus/minus per 90",
-    "crd_p90": "Kartu kuning per 90",
+    "start_rate": "Sering jadi starter",
+    "plus_p90": "Selisih gol saat bermain",
+    "crd_p90": "Kartu kuning",
     "ctx_liga": "Liga",
 }
 

@@ -45,3 +45,12 @@ class TacticsResponse(BaseModel):
     value_models: dict[str, dict] = Field(
         default_factory=dict, description="R² dan keandalan model nilai pasar per arketipe."
     )
+
+
+class SummaryResponse(BaseModel):
+    """Balasan `GET /meta/summary`: angka ringkas tanpa mengunduh daftar pemain."""
+
+    total_players: int = Field(..., description="Jumlah seluruh pemain di dataset.")
+    league_count: int = Field(..., description="Jumlah liga unik di dataset.")
+    leagues: list[str] = Field(default_factory=list, description="Nama liga yang tersedia.")
+    season: str = Field("", description="Musim dataset, mis. '2025/26'.")

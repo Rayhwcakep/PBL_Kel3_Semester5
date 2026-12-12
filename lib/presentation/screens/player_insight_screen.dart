@@ -178,6 +178,10 @@ class _InsightBody extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           _ContextCard(rows: explain.context),
         ],
+        if (explain.reliabilityNote.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.md),
+          _ReliabilityNote(text: explain.reliabilityNote),
+        ],
         const SizedBox(height: AppSpacing.md),
         const _InsightNote(),
       ],
@@ -544,6 +548,35 @@ class _EmptyRow extends StatelessWidget {
   }
 }
 
+class _ReliabilityNote extends StatelessWidget {
+  const _ReliabilityNote({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceLow,
+        borderRadius: AppRadius.controlBorder,
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Tentang penilaian ini',
+            style: AppTypography.titleMd(),
+          ),
+          const SizedBox(height: 4),
+          Text(text, style: AppTypography.bodySm(color: AppColors.sageSoft)),
+        ],
+      ),
+    );
+  }
+}
+
 class _InsightNote extends StatelessWidget {
   const _InsightNote();
 
@@ -564,7 +597,8 @@ class _InsightNote extends StatelessWidget {
           Expanded(
             child: Text(
               'Penjelasan ini menunjukkan cara aplikasi menilai pemain, '
-              'bukan penilaian mutlak.',
+              'bukan penilaian mutlak. Kekurangan hanya dinilai pada tugas '
+              'inti posisinya.',
               style: AppTypography.bodySm(color: AppColors.sageSoft),
             ),
           ),

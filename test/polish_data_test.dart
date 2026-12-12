@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scout_ml/core/theme/app_theme.dart';
 import 'package:scout_ml/data/mock/mock_players.dart';
@@ -12,7 +12,7 @@ import 'package:scout_ml/presentation/widgets/shap_contribution_chart.dart';
 
 void main() {
   group('Player marketValueLabel & market_value_eur', () {
-    test('marketValueLabel format "EUR 200 jt" untuk 200 juta Euro', () {
+    test('marketValueLabel format "€200 jt" untuk 200 juta Euro', () {
       const player = Player(
         id: '1',
         name: 'Test Player',
@@ -25,7 +25,7 @@ void main() {
 
       expect(player.marketValue, 200);
       expect(player.marketValueEur, 200000000);
-      expect(player.marketValueLabel, 'EUR 200 jt');
+      expect(player.marketValueLabel, '€200 jt');
     });
 
     test('Player.fromJson membaca market_value_eur mentah (200000000)', () {
@@ -38,7 +38,7 @@ void main() {
       final player = Player.fromJson(json);
       expect(player.marketValue, 200);
       expect(player.marketValueEur, 200000000);
-      expect(player.marketValueLabel, 'EUR 200 jt');
+      expect(player.marketValueLabel, '€200 jt');
     });
 
     test('Player.fromJson membaca market_value_eur dalam jutaan (200)', () {
@@ -50,7 +50,7 @@ void main() {
 
       final player = Player.fromJson(json);
       expect(player.marketValue, 200);
-      expect(player.marketValueLabel, 'EUR 200 jt');
+      expect(player.marketValueLabel, '€200 jt');
     });
 
     test('marketValueLabel menangani nilai ribuan (di bawah 1 jt)', () {
@@ -64,7 +64,7 @@ void main() {
         marketValue: 0.5,
       );
 
-      expect(player.marketValueLabel, 'EUR 500 rb');
+      expect(player.marketValueLabel, '€500 rb');
     });
 
     test('marketValueLabel menangani nilai <= 0', () {
@@ -299,7 +299,7 @@ void main() {
     final service = MockScoutingService(latency: Duration.zero);
 
     test('verdict mengikuti arah baik, bukan persentil mentah', () async {
-      // João Neves: offside persentil rendah (baik) dan pelanggaran tinggi
+      // JoÃ£o Neves: offside persentil rendah (baik) dan pelanggaran tinggi
       // (buruk). Keduanya statistik terbalik.
       final explain = await service.explain('p004');
 
@@ -335,5 +335,20 @@ void main() {
       expect(labels, containsAll(['Usia', 'Menit main', 'Liga']));
       expect(explain.context.every((row) => row.verdict == 'konteks'), isTrue);
     });
+
+    test('ringkasan memakai bahasa pelatih tanpa angka model', () async {
+      for (final id in ['p001', 'p004', 'p006']) {
+        final explain = await service.explain(id);
+        final summary = explain.summary.toLowerCase();
+
+        for (final word in ['shap', 'persentil', 'r²', 'r2', '%']) {
+          expect(summary, isNot(contains(word)), reason: 'kata "$word" muncul');
+        }
+        expect(explain.summary.split(' ').length, lessThanOrEqualTo(45));
+        expect(explain.reliabilityNote, isNotEmpty);
+        expect(explain.reliabilityNote.toLowerCase(), isNot(contains('r²')));
+      }
+    });
   });
 }
+

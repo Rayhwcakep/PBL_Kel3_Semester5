@@ -5,6 +5,7 @@ import '../models/feature_catalog.dart';
 import '../models/player.dart';
 import '../models/player_feature.dart';
 import '../models/player_query.dart';
+import '../models/player_summary.dart';
 import '../models/scout_response.dart';
 import '../models/scouting_criteria.dart';
 import '../models/similar_response.dart';
@@ -21,7 +22,14 @@ abstract class ScoutingService {
   ///
   /// [filter] diteruskan sebagai query string sehingga penyaringan
   /// (arketipe, liga, umur, nilai pasar, pencarian) dikerjakan backend.
+  /// Tanpa `limit`, backend mengirim satu halaman pertama saja.
   Future<List<Player>> fetchPlayers({PlayerQuery? filter});
+
+  /// Angka ringkas dataset (`GET /meta/summary`).
+  ///
+  /// Dipakai beranda untuk total pemain dan jumlah liga tanpa mengunduh
+  /// seluruh daftar pemain.
+  Future<PlayerSummary> fetchSummary();
 
   /// Mengambil detail satu pemain.
   Future<Player> fetchPlayer(String id);

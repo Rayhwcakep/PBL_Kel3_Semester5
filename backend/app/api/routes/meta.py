@@ -5,14 +5,22 @@ from fastapi import APIRouter, HTTPException
 from app.schemas.meta import (
     HexagonAxisOut,
     MetadataResponse,
+    SummaryResponse,
     TacticsResponse,
     TacticArchetypeOut,
     TacticPresetOut,
 )
 from app.schemas.player import ArchetypeMeta, FeatureMeta
 from app.services.model_registry import get_registry
+from app.services.summary_service import dataset_summary
 
 router = APIRouter(prefix="/meta", tags=["meta"])
+
+
+@router.get("/summary", response_model=SummaryResponse, summary="Ringkasan dataset")
+def summary() -> SummaryResponse:
+    """Total pemain, jumlah liga, dan musim dataset tanpa mengunduh daftar."""
+    return dataset_summary()
 
 
 @router.get("/features", response_model=MetadataResponse, summary="Statistik tiap arketipe")

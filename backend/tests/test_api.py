@@ -69,6 +69,19 @@ def test_meta_features_lengkap(client: TestClient):
     assert good_dir["npg_p90"] == 1
 
 
+def test_label_konteks_tidak_teknis(client: TestClient):
+    body = client.get(f"{PREFIX}/meta/features").json()
+    labels = body["context_labels"]
+
+    assert labels["start_rate"] == "Sering jadi starter"
+    assert labels["plus_p90"] == "Selisih gol saat bermain"
+    for key, label in labels.items():
+        low = label.lower()
+        assert "per 90" not in low, f"label '{key}' masih memakai 'per 90': {label}"
+        assert "rasio" not in low, f"label '{key}' masih memakai 'rasio': {label}"
+        assert "plus/minus" not in low, f"label '{key}' masih teknis: {label}"
+
+
 def test_meta_tactics_valid(client: TestClient, registry):
     body = client.get(f"{PREFIX}/meta/tactics").json()
     assert len(body["archetypes"]) == 8
@@ -97,6 +110,41 @@ def test_filter_players_ditaati(client: TestClient):
         f"{PREFIX}/players", params={"max_value_eur": 5_000_000, "limit": 100}
     ).json()["players"]
     assert all(player["market_value_eur"] <= 5_000_000 for player in with_value)
+
+
+def test_players_limit_bawaan_hemat_kuota(client: TestClient):
+    response = client.get(f"{PREFIX}/players")
+    body = response.json()
+
+    assert body["total"] == 1999
+    assert body["limit"] == 300
+    assert body["count"] == 300
+    # Kriteria kartu: respons awal beranda di bawah 300 KB.
+    assert len(response.content) < 300_000
+
+
+def test_players_halaman_berikutnya_tidak_berulang(client: TestClient):
+    first = client.get(f"{PREFIX}/players", params={"offset": 0}).json()["players"]
+    second = client.get(f"{PREFIX}/players", params={"offset": 300}).json()["players"]
+
+    assert len(first) == 300
+    assert len(second) == 300
+    assert not ({p["id"] for p in first} & {p["id"] for p in second})
+
+
+def test_players_limit_besar_untuk_seluruh_dataset(client: TestClient):
+    body = client.get(f"{PREFIX}/players", params={"limit": 2000}).json()
+    assert body["count"] == 1999
+    assert body["total"] == 1999
+
+
+def test_meta_summary_sama_dengan_dataset(client: TestClient):
+    body = client.get(f"{PREFIX}/meta/summary").json()
+
+    assert body["total_players"] == 1999
+    assert body["league_count"] == 5
+    assert len(body["leagues"]) == 5
+    assert body["season"] == "2025/26"
 
 
 def test_detail_pemain_membawa_konteks_model(client: TestClient):
@@ -139,6 +187,59 @@ def test_kelebihan_dan_kekurangan_searah_logika(client: TestClient, registry):
         assert detail["summary"]
         checked += 1
     assert checked == len(players)
+
+
+#: Kata bergaya mesin yang tidak boleh muncul di ringkasan penjelasan.
+BANNED_SUMMARY_WORDS = ("r2", "r\u00b2", "shap", "persentil", "%")
+
+
+def test_ringkasan_penjelasan_bahasa_pelatih(client: TestClient):
+    players = client.get(f"{PREFIX}/players", params={"limit": 60}).json()["players"]
+
+    for player in players:
+        detail = client.get(f"{PREFIX}/players/{player['id']}/explain").json()
+        summary = detail["summary"]
+        low = summary.lower()
+
+        for word in BANNED_SUMMARY_WORDS:
+            assert word not in low, f"ringkasan masih memuat '{word}': {summary}"
+        assert len(summary.split()) <= 45, f"ringkasan terlalu panjang: {summary}"
+        assert summary.endswith(".")
+        assert detail["reliability_note"]
+        assert "r\u00b2" not in detail["reliability_note"].lower()
+
+
+def test_ringkasan_menyebut_kekuatan_yang_sama_dengan_tabel(client: TestClient):
+    from app.services.explain_service import _STRENGTH_PHRASE
+
+    player = _search(client, "haaland")
+    detail = client.get(f"{PREFIX}/players/{player['id']}/explain").json()
+    summary = detail["summary"].lower()
+
+    # Dua kekuatan teratas (urut pengaruh) harus ikut disebut di ringkasan.
+    for row in detail["strengths"][:2]:
+        phrase = _STRENGTH_PHRASE.get(row["feature"], row["label"].lower())
+        assert phrase in summary, f"'{phrase}' tidak muncul di ringkasan: {summary}"
+    if not detail["weaknesses"]:
+        assert "tidak ada kelemahan mencolok" in summary
+
+
+def test_best_fit_why_bahasa_pelatih(client: TestClient):
+    player = _search(client, "haaland")
+    body = client.get(
+        f"{PREFIX}/best-fit/{player['id']}",
+        params={"top_k": 3},
+    ).json()
+
+    for candidate in body["candidates"]:
+        why = candidate["why"]
+        assert "Menutup" not in why
+        assert "Mengorbankan" not in why
+        assert (
+            why.startswith("Lebih baik dalam:")
+            or why.startswith("tidak ada kekurangan menonjol")
+            or "seimbang" in why.lower()
+        )
 
 
 def test_kiper_memakai_lima_statistik(client: TestClient):
@@ -246,9 +347,10 @@ def test_compare_diri_sendiri_seimbang(client: TestClient):
     assert all(row["winner"] == "seimbang" for row in body["rows"])
     assert body["a_better"] == [] and body["b_better"] == []
     assert body["raw_only"] == []
+    assert "selevel" in body["summary"]
 
 
-def test_compare_beda_arketipe_diberi_peringatan(client: TestClient):
+def test_compare_beda_posisi_diberi_peringatan(client: TestClient):
     forward = _search(client, "haaland")
     back = _search(client, "saliba")
     body = client.post(f"{PREFIX}/compare", json={"a": forward["id"], "b": back["id"]}).json()
@@ -256,6 +358,42 @@ def test_compare_beda_arketipe_diberi_peringatan(client: TestClient):
     assert body["warning"]
     assert body["similarity"] is None
     assert body["a"] != body["b"]
+
+
+#: Kata bergaya model yang tidak boleh muncul di teks layar Compare.
+BANNED_COMPARE_WORDS = (
+    "selisih",
+    "dorongan nilai",
+    "model nilai pasar",
+    "arketipe",
+    "persentil",
+)
+
+
+def test_compare_ringkasan_bahasa_pelatih(client: TestClient):
+    a = _search(client, "haaland")
+    b = _search(client, "schick")
+    body = client.post(f"{PREFIX}/compare", json={"a": a["id"], "b": b["id"]}).json()
+
+    summary = body["summary"]
+    assert summary.startswith("Dibanding ")
+    assert summary.endswith(".")
+    # Maksimal tiga kalimat.
+    assert summary.count(". ") <= 2
+    for word in BANNED_COMPARE_WORDS:
+        assert word not in summary.lower()
+
+
+def test_compare_beda_posisi_tetap_bahasa_pelatih(client: TestClient):
+    forward = _search(client, "haaland")
+    back = _search(client, "saliba")
+    body = client.post(f"{PREFIX}/compare", json={"a": forward["id"], "b": back["id"]}).json()
+
+    assert "posisi" in body["summary"].lower()
+    assert "posisi" in body["warning"].lower()
+    for text in (body["summary"], body["warning"]):
+        for word in BANNED_COMPARE_WORDS:
+            assert word not in text.lower()
 
 
 # ---------------------------------------------------------------------------

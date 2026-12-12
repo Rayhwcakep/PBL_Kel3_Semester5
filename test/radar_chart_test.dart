@@ -266,7 +266,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.textContaining('Arketipe berbeda'), findsOneWidget);
+      expect(find.textContaining('radar ditampilkan terpisah'), findsOneWidget);
     });
   });
 }

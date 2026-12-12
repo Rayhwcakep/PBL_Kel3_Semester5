@@ -8,6 +8,7 @@ import 'package:scout_ml/state/feature_catalog_provider.dart';
 import 'package:scout_ml/state/player_provider.dart';
 import 'package:scout_ml/state/scouting_provider.dart';
 import 'package:scout_ml/state/shortlist_provider.dart';
+import 'package:scout_ml/state/tactics_provider.dart';
 import 'package:scout_ml/state/theme_provider.dart';
 
 Widget _app() {
@@ -16,6 +17,7 @@ Widget _app() {
       ChangeNotifierProvider(create: (_) => PlayerProvider()),
       ChangeNotifierProvider(create: (_) => ScoutingProvider()),
       ChangeNotifierProvider(create: (_) => FeatureCatalogProvider()),
+      ChangeNotifierProvider(create: (_) => TacticsProvider()),
       ChangeNotifierProvider(create: (_) => ShortlistProvider()),
       ChangeNotifierProvider(create: (_) => CompareProvider()),
       ChangeNotifierProvider(create: (_) => ThemeProvider()),
@@ -77,21 +79,25 @@ void main() {
     expect(find.text('Halo, Scout'), findsNothing);
   });
 
-  testWidgets('Similar Player di Find by Tactic menampilkan pesan dan tetap', (
-    tester,
-  ) async {
+  testWidgets('Sakelar mode berpindah di layar yang sama', (tester) async {
     await _openQuickAction(tester, 'Cari Berdasarkan Taktik');
     expect(find.text('Find by Tactic'), findsOneWidget);
+    expect(find.text('Find Similar'), findsNothing);
 
     await tester.tap(find.text('Similar Player'));
-    await tester.pump();
+    await tester.pumpAndSettle();
 
-    expect(
-      find.textContaining('Atur taktik dan kriteria dulu'),
-      findsOneWidget,
-    );
-    expect(find.text('Find by Tactic'), findsOneWidget);
+    // Tetap di layar pencarian: isinya berganti, halaman tidak ditumpuk.
+    expect(find.text('Find Similar'), findsOneWidget);
+    expect(find.text('Pilih pemain acuan'), findsOneWidget);
+    expect(find.text('Find by Tactic'), findsNothing);
     expect(find.text('Halo, Scout'), findsNothing);
+
+    await tester.tap(find.text('By Tactic'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Find by Tactic'), findsOneWidget);
     expect(find.text('Find Similar'), findsNothing);
+    expect(find.text('Halo, Scout'), findsNothing);
   });
 }
