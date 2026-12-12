@@ -6,11 +6,7 @@ import 'radar_metric.dart';
 /// Dipakai model nilai pasar di backend untuk menyesuaikan statistik dengan
 /// situasi pemain, jadi ditampilkan terpisah dari statistik permainan.
 class PlayerContext {
-  const PlayerContext({
-    this.startRate = 0,
-    this.plusP90 = 0,
-    this.cardP90 = 0,
-  });
+  const PlayerContext({this.startRate = 0, this.plusP90 = 0, this.cardP90 = 0});
 
   /// Porsi pertandingan sebagai pemain inti (0-1).
   final double startRate;
@@ -227,9 +223,9 @@ class Player {
     return '$sign${trendPercent.toStringAsFixed(0)}%';
   }
 
-  /// Contoh "RW · 18y" untuk badge kartu.
+  /// Contoh "RW · 18 th" untuk badge kartu.
   String get shortBadge =>
-      positionShort.isEmpty ? '${age}y' : '$positionShort · ${age}y';
+      positionShort.isEmpty ? '$age th' : '$positionShort · $age th';
 
   List<double> toVector(List<PlayerFeature> features) =>
       features.map(stat).toList(growable: false);

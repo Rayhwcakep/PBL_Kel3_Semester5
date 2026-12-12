@@ -81,7 +81,12 @@ class _PlayerInsightScreenState extends State<PlayerInsightScreen> {
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: Text('Player Insight', style: AppTypography.headlineMd()),
+        title: Text(
+          'Kenapa nilai pasarnya segini',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppTypography.headlineMd(),
+        ),
         actions: [
           IconButton(
             tooltip: 'Muat ulang penjelasan',
@@ -98,7 +103,7 @@ class _PlayerInsightScreenState extends State<PlayerInsightScreen> {
             return ListView(
               padding: const EdgeInsets.only(top: AppSpacing.xl),
               children: const [
-                LoadingView(message: 'Menghitung kontribusi SHAP...'),
+                LoadingView(message: 'Menghitung penjelasan nilai pasar...'),
               ],
             );
           }
@@ -108,7 +113,7 @@ class _PlayerInsightScreenState extends State<PlayerInsightScreen> {
             return ErrorView(
               message: error is ApiException
                   ? error.message
-                  : 'Penjelasan SHAP belum bisa dimuat. Periksa koneksi backend.',
+                  : 'Penjelasan nilai pasar belum bisa dimuat. Periksa koneksi backend.',
               onRetry: _reload,
             );
           }
@@ -116,7 +121,8 @@ class _PlayerInsightScreenState extends State<PlayerInsightScreen> {
           final explain = snapshot.data;
           if (explain == null) {
             return ErrorView(
-              message: 'Penjelasan SHAP tidak tersedia untuk pemain ini.',
+              message:
+                  'Penjelasan nilai pasar tidak tersedia untuk pemain ini.',
               onRetry: _reload,
             );
           }
@@ -147,7 +153,7 @@ class _InsightBody extends StatelessWidget {
       ),
       children: [
         Text(
-          'SHAP Market Value Explanation',
+          'Penjelasan nilai pasar',
           style: AppTypography.bodySm(color: AppColors.sageSoft),
         ),
         const SizedBox(height: AppSpacing.md),
@@ -173,7 +179,7 @@ class _InsightBody extends StatelessWidget {
           _ContextCard(rows: explain.context),
         ],
         const SizedBox(height: AppSpacing.md),
-        const _ShapNote(),
+        const _InsightNote(),
       ],
     );
   }
@@ -253,7 +259,7 @@ class _InsightHero extends StatelessWidget {
                     Icon(Icons.auto_awesome, size: 16, color: AppColors.lime),
                     const SizedBox(width: AppSpacing.sm),
                     Text(
-                      'RINGKASAN SHAP',
+                      'Ringkasan',
                       style: AppTypography.overline(color: AppColors.lime),
                     ),
                   ],
@@ -384,11 +390,15 @@ class _ContributionRow extends StatelessWidget {
   }
 
   static String _detail(ExplainContribution row) {
-    final value = row.value > 0
-        ? '${row.value.toStringAsFixed(2)} per 90 · '
-        : '';
-    return '${value}Persentil ${row.percentile.toStringAsFixed(0)} · '
-        'lebih baik dari ${row.betterThanPct.toStringAsFixed(0)}%';
+    final comparison = row.betterThanPct.toStringAsFixed(0);
+    final effect = row.effectPct.abs().toStringAsFixed(1);
+    if (row.effectPct == 0) {
+      return 'Lebih baik dari $comparison dari 100 pemain di posisi ini. '
+          'Ini tidak banyak mengubah nilai pasar.';
+    }
+    final direction = row.effectPct > 0 ? 'menaikkan' : 'menurunkan';
+    return 'Lebih baik dari $comparison dari 100 pemain di posisi ini. '
+        'Ini $direction nilai pasar sekitar $effect%.';
   }
 }
 
@@ -534,8 +544,8 @@ class _EmptyRow extends StatelessWidget {
   }
 }
 
-class _ShapNote extends StatelessWidget {
-  const _ShapNote();
+class _InsightNote extends StatelessWidget {
+  const _InsightNote();
 
   @override
   Widget build(BuildContext context) {
@@ -553,9 +563,8 @@ class _ShapNote extends StatelessWidget {
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
-              'SHAP menjelaskan sudut pandang model nilai pasar, bukan '
-              'penilaian mutlak. Kekurangan hanya dinilai pada tugas inti '
-              'arketipe.',
+              'Penjelasan ini menunjukkan cara aplikasi menilai pemain, '
+              'bukan penilaian mutlak.',
               style: AppTypography.bodySm(color: AppColors.sageSoft),
             ),
           ),

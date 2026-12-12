@@ -37,7 +37,7 @@ class ProfileScreen extends StatelessWidget {
                 AppSpacing.margin,
                 AppSpacing.md,
               ),
-              child: const ScreenHeader(title: 'Profile'),
+              child: const ScreenHeader(title: 'Profil'),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(
@@ -54,15 +54,15 @@ class ProfileScreen extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _StatTile(
-                      label: 'Database',
+                      label: 'Pemain',
                       value: '${players.players.length}',
-                      caption: 'Pemain',
+                      caption: 'Total',
                     ),
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: _StatTile(
-                      label: 'Shortlist',
+                      label: 'Pantauan',
                       value: '${shortlist.count}',
                       caption: 'Dipantau',
                     ),
@@ -72,7 +72,7 @@ class ProfileScreen extends StatelessWidget {
                     child: _StatTile(
                       label: 'Liga',
                       value: '${players.leagues.length}',
-                      caption: 'Tier 1',
+                      caption: 'Musim 25/26',
                     ),
                   ),
                 ],
@@ -145,16 +145,16 @@ class _ProfileHero extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Chief Scout',
+                  'Kepala Pencari Bakat',
                   style: AppTypography.overline(color: AppColors.onForestMuted),
                 ),
                 Text(
-                  'Scoutify Analyst',
+                  'Analis Scoutify',
                   style: AppTypography.headlineMd(color: AppColors.onForest),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '$shortlistCount pemain dalam shortlist',
+                  '$shortlistCount pemain dalam daftar pantauan',
                   style: AppTypography.bodySm(color: AppColors.onForestMuted),
                 ),
               ],
@@ -209,15 +209,15 @@ class _ConnectionCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SectionHeader(
-            title: 'Koneksi Backend',
-            subtitle: 'FastAPI · JSON API',
+            title: 'Koneksi Server',
+            subtitle: 'FastAPI · API JSON',
           ),
           const SizedBox(height: AppSpacing.md),
-          _InfoRow(label: 'Base URL', value: AppConfig.baseUrl),
-          _InfoRow(label: 'Prefix API', value: AppConfig.apiPrefix),
+          _InfoRow(label: 'Alamat Dasar', value: AppConfig.baseUrl),
+          _InfoRow(label: 'Awalan API', value: AppConfig.apiPrefix),
           _InfoRow(
             label: 'Mode Data',
-            value: AppConfig.useMockData ? 'Data Contoh (Mock)' : 'API Live',
+            value: AppConfig.useMockData ? 'Data Contoh' : 'API Langsung',
           ),
           const SizedBox(height: AppSpacing.sm),
           Container(
@@ -227,14 +227,14 @@ class _ConnectionCard extends StatelessWidget {
               borderRadius: AppRadius.controlBorder,
             ),
             child: Text(
-              'Jalankan dengan flag untuk mengubah konfigurasi:\n'
+              'Jalankan dengan parameter untuk mengubah konfigurasi:\n'
               'flutter run --dart-define=USE_MOCK=false '
               '--dart-define=API_BASE_URL=http://192.168.1.10:8000',
               style: AppTypography.bodySm(color: AppColors.sage),
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          const OverlineLabel('Endpoint'),
+          const OverlineLabel('Alamat Layanan'),
           const SizedBox(height: AppSpacing.sm),
           _EndpointRow(
             method: 'GET',
@@ -404,9 +404,10 @@ class _AboutCard extends StatelessWidget {
           const SectionHeader(title: 'Tentang'),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            'Scoutify adalah aplikasi scouting pemain berbasis machine learning. '
-            'Pemain paling mirip ditemukan melalui pencocokan vektor fitur, dan '
-            'setiap rekomendasi dijelaskan atribut mana yang paling berpengaruh.',
+            'Scoutify adalah aplikasi pencarian bakat pemain berbasis '
+            'pembelajaran mesin. Pemain paling mirip ditemukan melalui '
+            'pencocokan vektor fitur, dan setiap rekomendasi dijelaskan '
+            'atribut mana yang paling berpengaruh.',
             style: AppTypography.bodySm(color: AppColors.sage),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -414,9 +415,11 @@ class _AboutCard extends StatelessWidget {
             children: [
               const BrandMark(size: 28),
               const SizedBox(width: AppSpacing.sm),
-              Text(
-                'PBL Kelompok 3 · Semester 5',
-                style: AppTypography.labelMd(color: AppColors.sageSoft),
+              Expanded(
+                child: Text(
+                  'PBL Kelompok 3 · Semester 5',
+                  style: AppTypography.labelMd(color: AppColors.sageSoft),
+                ),
               ),
             ],
           ),

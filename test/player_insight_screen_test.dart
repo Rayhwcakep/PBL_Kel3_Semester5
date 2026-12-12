@@ -56,17 +56,34 @@ void main() {
   }
 
   group('Player Insight Lamine Yamal', () {
-    testWidgets('tema gelap menampilkan kontribusi SHAP dari backend', (
+    testWidgets('tema gelap menampilkan penjelasan nilai pasar dari backend', (
       tester,
     ) async {
       await pumpInsight(tester, AppTheme.dark);
 
       expect(tester.takeException(), isNull);
+      expect(find.text('Kenapa nilai pasarnya segini'), findsOneWidget);
+      expect(find.text('Ringkasan'), findsOneWidget);
       expect(find.text('Tembakan'), findsOneWidget);
       expect(find.text('+77.0%'), findsOneWidget);
       expect(find.text('Gol non-penalti'), findsOneWidget);
       expect(find.text('+33.0%'), findsOneWidget);
+      expect(
+        find.text(
+          'Lebih baik dari 97 dari 100 pemain di posisi ini. '
+          'Ini menaikkan nilai pasar sekitar 77.0%.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'Lebih baik dari 92 dari 100 pemain di posisi ini. '
+          'Ini menaikkan nilai pasar sekitar 33.0%.',
+        ),
+        findsOneWidget,
+      );
       expect(find.textContaining('Tembakan (+77%)'), findsOneWidget);
+      expect(find.textContaining('SHAP'), findsNothing);
       await tester.scrollUntilVisible(
         find.text('Konteks'),
         300,
@@ -75,6 +92,18 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Konteks'), findsOneWidget);
       expect(find.text('-22.0%'), findsOneWidget);
+
+      final closing = find.text(
+        'Penjelasan ini menunjukkan cara aplikasi menilai pemain, '
+        'bukan penilaian mutlak.',
+      );
+      await tester.scrollUntilVisible(
+        closing,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(closing, findsOneWidget);
     });
 
     testWidgets('tema terang tetap menampilkan nilai yang sama', (
@@ -83,10 +112,13 @@ void main() {
       await pumpInsight(tester, AppTheme.light);
 
       expect(tester.takeException(), isNull);
+      expect(find.text('Kenapa nilai pasarnya segini'), findsOneWidget);
+      expect(find.text('Ringkasan'), findsOneWidget);
       expect(find.text('Tembakan'), findsOneWidget);
       expect(find.text('+77.0%'), findsOneWidget);
       expect(find.text('Gol non-penalti'), findsOneWidget);
       expect(find.text('+33.0%'), findsOneWidget);
+      expect(find.textContaining('SHAP'), findsNothing);
     });
 
     testWidgets('grafik SHAP muncul tanpa hasil pencarian (mode API)', (
@@ -122,7 +154,7 @@ void main() {
 
       expect(header, findsOneWidget);
       expect(
-        find.text('Kontribusi tiap atribut terhadap nilai pasar (SHAP)'),
+        find.text('Kontribusi tiap atribut terhadap nilai pasar'),
         findsOneWidget,
       );
       expect(find.text('Tembakan'), findsOneWidget);
@@ -151,7 +183,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final entry = find.text('Player Insight (SHAP)');
+      final entry = find.text('Player Insight');
       await tester.scrollUntilVisible(
         entry,
         300,
@@ -161,7 +193,7 @@ void main() {
       await tester.tap(entry);
       await tester.pumpAndSettle();
 
-      expect(find.text('Player Insight'), findsOneWidget);
+      expect(find.text('Kenapa nilai pasarnya segini'), findsOneWidget);
       expect(find.text('+77.0%'), findsOneWidget);
     });
   });

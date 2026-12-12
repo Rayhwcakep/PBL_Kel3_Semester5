@@ -125,7 +125,7 @@ class SearchPill extends StatelessWidget {
   const SearchPill({
     super.key,
     this.controller,
-    this.hint = 'Search player, club, or attribute...',
+    this.hint = 'Cari pemain, klub, atau atribut...',
     this.onChanged,
     this.onFilterTap,
   });

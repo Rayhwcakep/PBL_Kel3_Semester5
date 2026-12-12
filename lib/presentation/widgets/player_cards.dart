@@ -88,7 +88,7 @@ class PlayerResultTile extends StatelessWidget {
                 Row(
                   children: [
                     Text(
-                      '${player.age}y',
+                      '${player.age} th',
                       style: AppTypography.bodySm(color: AppColors.sage),
                     ),
                     const SizedBox(width: 8),
@@ -187,7 +187,7 @@ class _OverallBadge extends StatelessWidget {
           overall.toStringAsFixed(0),
           style: AppTypography.statMd().copyWith(fontSize: 22),
         ),
-        OverlineLabel('Rating', color: AppColors.sageSoft),
+        OverlineLabel('Peringkat', color: AppColors.sageSoft),
       ],
     );
   }
@@ -336,7 +336,13 @@ class _RisingValueCardState extends State<RisingValueCard> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             PlayerAvatar(player: player, size: 48),
-                            SoftChip(player.shortBadge),
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerRight,
+                                child: SoftChip(player.shortBadge),
+                              ),
+                            ),
                           ],
                         ),
                         const SizedBox(height: AppSpacing.md),
@@ -367,7 +373,7 @@ class _RisingValueCardState extends State<RisingValueCard> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const OverlineLabel('Valuation'),
+                                  const OverlineLabel('Nilai Pasar'),
                                   Text(
                                     player.marketValueLabel,
                                     maxLines: 1,

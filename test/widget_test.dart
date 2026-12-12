@@ -34,9 +34,9 @@ void main() {
 
     await tester.pump(const Duration(seconds: 1));
 
-    expect(find.text('Hello, Scout'), findsOneWidget);
-    expect(find.text('Quick Actions'), findsOneWidget);
-    expect(find.text('Find by Tactic'), findsWidgets);
+    expect(find.text('Halo, Scout'), findsOneWidget);
+    expect(find.text('Aksi Cepat'), findsOneWidget);
+    expect(find.text('Cari Berdasarkan Taktik'), findsWidgets);
   });
 
   testWidgets('Tombol tema mengganti mode gelap ke terang', (tester) async {
@@ -61,7 +61,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byIcon(Icons.dark_mode_outlined), findsOneWidget);
-    expect(find.text('Hello, Scout'), findsOneWidget);
+    expect(find.text('Halo, Scout'), findsOneWidget);
   });
 
   testWidgets('Dashboard tidak overflow pada lebar ponsel', (tester) async {
@@ -88,8 +88,8 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text('SCOUTIFY'), findsOneWidget);
-    expect(find.text('Home'), findsOneWidget);
-    expect(find.text('Hello, Scout'), findsOneWidget);
+    expect(find.text('Beranda'), findsOneWidget);
+    expect(find.text('Halo, Scout'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.light_mode_outlined));
     await tester.pumpAndSettle();

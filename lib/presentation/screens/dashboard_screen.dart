@@ -71,7 +71,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       ScreenHeader(
-                        title: 'Home',
+                        title: 'Beranda',
                         brand: 'Scoutify',
                         actions: [
                           CircleIconButton(
@@ -83,8 +83,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ),
                           CircleIconButton(
                             icon: Icons.notifications_none,
-                            onPressed: () =>
-                                _showNotifications(context, shortlist.count),
+                            onPressed: () => _showNotifications(
+                              context,
+                              shortlist.count,
+                              players.lastLoadedAt,
+                            ),
                           ),
                           _ProfileDot(
                             initials: 'SC',
@@ -94,8 +97,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                       const SizedBox(height: AppSpacing.md),
                       const GreetingHeader(
-                        greeting: 'Hello, Scout',
-                        subtitle: 'Find your next signing',
+                        greeting: 'Halo, Scout',
+                        subtitle: 'Temukan rekrutan berikutnya',
                       ),
                       const SizedBox(height: AppSpacing.md),
                       SearchPill(onFilterTap: () => _openTactic(context)),
@@ -111,7 +114,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 onCompare: () => _openCompare(context),
               ),
               const SizedBox(height: AppSpacing.lg),
-              _RisingValue(players: players.risingValue),
+              _RisingValue(players: players.wonderkids),
               const SizedBox(height: AppSpacing.lg),
               _TopPerformers(
                 players: players,
@@ -152,7 +155,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
     ).push(MaterialPageRoute(builder: (_) => const ProfileScreen()));
   }
 
-  void _showNotifications(BuildContext context, int shortlistCount) {
+  void _showNotifications(
+    BuildContext context,
+    int shortlistCount,
+    DateTime? lastLoadedAt,
+  ) {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: AppColors.surfaceLow,
@@ -171,7 +178,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Scouting Alerts', style: AppTypography.titleLg()),
+                  Text('Pemberitahuan', style: AppTypography.titleLg()),
                   IconButton(
                     icon: const Icon(Icons.close, size: 20),
                     onPressed: () => Navigator.of(ctx).pop(),
@@ -180,31 +187,35 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               const SizedBox(height: AppSpacing.md),
               _buildNotificationItem(
-                icon: Icons.hub_outlined,
-                title: 'ML Matching Engine Ready',
-                subtitle:
-                    'Algoritma KNN & kalkulasi SHAP aktif untuk analisis kemiripan.',
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              _buildNotificationItem(
                 icon: Icons.bookmark_outline,
-                title: 'Watchlist Status',
+                title: 'Daftar Pantauan',
                 subtitle: shortlistCount > 0
-                    ? '$shortlistCount pemain aktif dalam daftar pantau Anda.'
-                    : 'Shortlist masih kosong. Cari dan simpan pemain potensial.',
+                    ? 'Shortlist kamu berisi $shortlistCount pemain.'
+                    : 'Shortlist kamu masih kosong.',
               ),
               const SizedBox(height: AppSpacing.sm),
               _buildNotificationItem(
-                icon: Icons.trending_up,
-                title: 'Market Trends Updated',
-                subtitle:
-                    'Kenaikan nilai pasar pemain U21 telah diperbarui dari bursa terkini.',
+                icon: Icons.schedule,
+                title: 'Data Pemain',
+                subtitle: lastLoadedAt == null
+                    ? 'Data belum dimuat.'
+                    : 'Data terakhir dimuat: '
+                          '${_formatLoadedAt(lastLoadedAt)}.',
               ),
             ],
           ),
         );
       },
     );
+  }
+
+  static String _formatLoadedAt(DateTime value) {
+    final local = value.toLocal();
+    final day = local.day.toString().padLeft(2, '0');
+    final month = local.month.toString().padLeft(2, '0');
+    final hour = local.hour.toString().padLeft(2, '0');
+    final minute = local.minute.toString().padLeft(2, '0');
+    return '$day/$month/${local.year} $hour.$minute';
   }
 
   Widget _buildNotificationItem({
@@ -289,25 +300,25 @@ class _SummaryRow extends StatelessWidget {
         children: [
           Expanded(
             child: SummaryMetricCard(
-              label: 'Database',
+              label: 'Pemain',
               value: _compact(total),
-              caption: 'Analyzed',
+              caption: 'Dianalisis',
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: SummaryMetricCard(
-              label: 'Tier 1',
+              label: 'Liga',
               value: leagues == 0 ? '5' : '$leagues',
-              caption: 'Leagues 25/26',
+              caption: 'Musim 25/26',
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: SummaryMetricCard(
-              label: 'Watched',
+              label: 'Dipantau',
               value: '$shortlistCount',
-              caption: 'In Shortlist',
+              caption: 'Di Daftar Pantau',
             ),
           ),
         ],
@@ -346,31 +357,31 @@ class _QuickActions extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SectionHeader(
-            title: 'Quick Actions',
+            title: 'Aksi Cepat',
             trailing: const MetricBadge(
-              label: 'ML Powered',
+              label: 'Berbasis Model',
               icon: Icons.auto_awesome,
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
           QuickActionCard(
-            title: 'Find by Tactic',
-            subtitle: 'Match squad shape & role',
+            title: 'Cari Berdasarkan Taktik',
+            subtitle: 'Cocokkan formasi dan peran',
             icon: Icons.format_shapes,
             hero: true,
             onTap: onTactic,
           ),
           const SizedBox(height: AppSpacing.sm),
           QuickActionCard(
-            title: 'Find Similar Player',
-            subtitle: 'KNN ML feature vector',
+            title: 'Cari Pemain Mirip',
+            subtitle: 'Gaya main serupa',
             icon: Icons.hub_outlined,
             onTap: onSimilar,
           ),
           const SizedBox(height: AppSpacing.sm),
           QuickActionCard(
-            title: 'Compare Players',
-            subtitle: 'Radar & percentiles',
+            title: 'Bandingkan Pemain',
+            subtitle: 'Radar dan persentil',
             icon: Icons.compare_arrows,
             onTap: onCompare,
           ),
@@ -395,10 +406,8 @@ class _RisingValue extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.margin),
           child: SectionHeader(
-            title: 'Rising Value',
-            trailing: const SoftChip('25/26'),
-            actionLabel: 'Live Delta',
-            onAction: () {},
+            title: 'Nilai Pasar Naik',
+            trailing: const SoftChip('U21'),
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -448,20 +457,25 @@ class _TopPerformers extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SectionHeader(
-            title: 'Top Performers 2025/26',
-            trailing: OverlineLabel('Per 90 Matrix'),
+            title: 'Pemain Terbaik 2025/26',
+            trailing: OverlineLabel('Matriks per 90'),
           ),
           const SizedBox(height: AppSpacing.sm),
-          Row(
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
             children: [
-              for (final group in const ['FW', 'MF', 'DF', 'GK']) ...[
+              for (final group in const [
+                ('FW', 'Depan'),
+                ('MF', 'Tengah'),
+                ('DF', 'Belakang'),
+                ('GK', 'Kiper'),
+              ])
                 FilterChipPill(
-                  label: group,
-                  selected: group == positionGroup,
-                  onTap: () => onGroupChanged(group),
+                  label: group.$2,
+                  selected: group.$1 == positionGroup,
+                  onTap: () => onGroupChanged(group.$1),
                 ),
-                const SizedBox(width: AppSpacing.sm),
-              ],
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -480,7 +494,7 @@ class _TopPerformers extends StatelessWidget {
                           player: ranked[i],
                           value: ranked[i].metrics.goalContribution
                               .toStringAsFixed(2),
-                          valueLabel: 'Gol+Assist / 90',
+                          valueLabel: 'Gol / 90',
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute(
                               builder: (_) =>
@@ -511,9 +525,9 @@ class _ShortlistSummary extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SectionHeader(
-            title: 'Your Shortlist',
+            title: 'Daftar Pantauan',
             actionLabel: shortlist.isNotEmpty
-                ? 'See all (${shortlist.length})'
+                ? 'Lihat semua (${shortlist.length})'
                 : null,
             onAction: shortlist.isNotEmpty
                 ? () {
@@ -554,7 +568,7 @@ class _ShortlistSummary extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Tandai pemain dari hasil scouting untuk memantau mereka.',
+                          'Tandai pemain dari hasil pencarian untuk memantau mereka.',
                           style: AppTypography.bodySm(
                             color: AppColors.onForestMuted,
                           ),

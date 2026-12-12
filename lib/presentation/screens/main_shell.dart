@@ -23,27 +23,27 @@ class _MainShellState extends State<MainShell> {
     ScoutNavItem(
       icon: Icons.sports_soccer_outlined,
       activeIcon: Icons.sports_soccer,
-      label: 'Home',
+      label: 'Beranda',
     ),
     ScoutNavItem(
       icon: Icons.explore_outlined,
       activeIcon: Icons.explore,
-      label: 'Discover',
+      label: 'Jelajah',
     ),
     ScoutNavItem(
       icon: Icons.balance_outlined,
       activeIcon: Icons.balance,
-      label: 'Compare',
+      label: 'Bandingkan',
     ),
     ScoutNavItem(
       icon: Icons.bookmark_border,
       activeIcon: Icons.bookmark,
-      label: 'Shortlist',
+      label: 'Pantauan',
     ),
     ScoutNavItem(
       icon: Icons.person_outline,
       activeIcon: Icons.person,
-      label: 'Profile',
+      label: 'Profil',
     ),
   ];
 

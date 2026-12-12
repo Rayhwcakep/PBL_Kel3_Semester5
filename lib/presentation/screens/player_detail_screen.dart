@@ -425,7 +425,7 @@ class _InsightEntryCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Player Insight (SHAP)', style: AppTypography.titleLg()),
+                Text('Player Insight', style: AppTypography.titleLg()),
                 const SizedBox(height: 2),
                 Text(
                   'Kelebihan, kekurangan, dan konteks nilai pasar',
@@ -449,9 +449,9 @@ class _BestFitEntryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ScoutCard(
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => BestFitScreen(player: player)),
-      ),
+      onTap: () => Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => BestFitScreen(player: player))),
       child: Row(
         children: [
           Container(
@@ -472,7 +472,10 @@ class _BestFitEntryCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Cari Pengganti (Best Fit)', style: AppTypography.titleLg()),
+                Text(
+                  'Cari Pengganti (Best Fit)',
+                  style: AppTypography.titleLg(),
+                ),
                 const SizedBox(height: 2),
                 Text(
                   'Kandidat yang menutup kekurangan tanpa membuang kelebihan',
@@ -609,6 +612,14 @@ class _AiDossierCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final strengths = _strengths(player);
     final weaknesses = _weaknesses(player);
+    final recommended = _isRecommended(player);
+    final verdict = recommended
+        ? 'Layak direkrut'
+        : 'Perlu dipertimbangkan lagi';
+    final verdictBackground = recommended
+        ? AppColors.lime
+        : AppColors.surfaceLow;
+    final verdictForeground = recommended ? AppColors.onAccent : AppColors.ink;
 
     return ScoutCard(
       child: Column(
@@ -624,29 +635,22 @@ class _AiDossierCard extends StatelessWidget {
                   style: AppTypography.headlineMd(),
                 ),
               ),
-              Text(
-                'Regenerate',
-                style: AppTypography.labelLg(color: AppColors.sage),
-              ),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
-          const OverlineLabel('Playing Style'),
+          const _DossierSectionLabel('Gaya main'),
           const SizedBox(height: 4),
           Text(
-            '${player.position} ${player.foot.toLowerCase()}-footed yang bermain '
-            'dengan skor ${player.radarValue(_topFeature(player)).toStringAsFixed(0)} '
-            'pada ${_topFeature(player).label.toLowerCase()}. Cocok untuk sistem '
-            'yang mengandalkan transisi cepat dan penguasaan bola di sepertiga akhir.',
+            _playingStyle(player),
             style: AppTypography.bodySm(color: AppColors.sage),
           ),
           const SizedBox(height: AppSpacing.md),
-          const OverlineLabel('Key Strengths'),
+          const _DossierSectionLabel('Kelebihan'),
           const SizedBox(height: 6),
           for (final item in strengths)
             _BulletRow(text: item, icon: Icons.trending_up),
           const SizedBox(height: AppSpacing.md),
-          const OverlineLabel('Areas for Development'),
+          const _DossierSectionLabel('Yang perlu dilatih'),
           const SizedBox(height: 6),
           for (final item in weaknesses)
             _BulletRow(text: item, icon: Icons.construction_outlined),
@@ -654,21 +658,21 @@ class _AiDossierCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(AppSpacing.md),
             decoration: BoxDecoration(
-              color: AppColors.lime,
+              color: verdictBackground,
               borderRadius: AppRadius.controlBorder,
             ),
             child: Row(
               children: [
                 Icon(
-                  Icons.verified_outlined,
+                  recommended ? Icons.verified_outlined : Icons.help_outline,
                   size: 18,
-                  color: AppColors.onAccent,
+                  color: verdictForeground,
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Text(
-                    'RECRUITMENT VERDICT — Recommended, Tier I profile',
-                    style: AppTypography.labelLg(color: AppColors.onAccent),
+                    verdict,
+                    style: AppTypography.labelLg(color: verdictForeground),
                   ),
                 ),
               ],
@@ -677,6 +681,101 @@ class _AiDossierCard extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  static bool _isRecommended(Player player) => player.overall >= 60;
+
+  static String _playingStyle(Player player) {
+    final top = _topFeature(player);
+    return '${_subject(player)}. '
+        'Paling kuat ${_topClause(top)}. '
+        '${_tacticSentence(player)}';
+  }
+
+  static String _subject(Player player) {
+    final base = _positionName(player);
+    final lower = base.toLowerCase();
+    if (lower.contains('kanan') || lower.contains('kiri')) return base;
+
+    final foot = _footName(player.foot);
+    if (foot.isEmpty) return base;
+    if (foot == 'dua kaki') return '$base dengan dua kaki';
+    if (_positionGroup(player) == 'FW') return '$base $foot';
+    return '$base berkaki $foot';
+  }
+
+  static String _positionGroup(Player player) {
+    if (player.positionGroup.isNotEmpty) return player.positionGroup;
+    return switch (player.archetype) {
+      'GK' => 'GK',
+      'CB' || 'FB' => 'DF',
+      'DM' || 'CM' || 'AM' => 'MF',
+      _ => 'FW',
+    };
+  }
+
+  static String _positionName(Player player) {
+    final raw = player.position.trim();
+    final p = raw.toLowerCase();
+    if (p.contains('goalkeeper') || p == 'keeper' || p == 'gk') {
+      return 'Kiper';
+    }
+    if (p.contains('right winger') || p == 'rw') return 'Sayap kanan';
+    if (p.contains('left winger') || p == 'lw') return 'Sayap kiri';
+    if (p.contains('right wing-back') || p.contains('right back')) {
+      return 'Bek kanan';
+    }
+    if (p.contains('left wing-back') || p.contains('left back')) {
+      return 'Bek kiri';
+    }
+    if (p.contains('centre-back') ||
+        p.contains('centre back') ||
+        p.contains('center-back') ||
+        p.contains('center back')) {
+      return 'Bek tengah';
+    }
+    if (p.contains('defensive midfielder') || p == 'dm') {
+      return 'Gelandang bertahan';
+    }
+    if (p.contains('attacking midfielder') || p == 'am') {
+      return 'Gelandang serang';
+    }
+    if (p.contains('midfielder') || p == 'cm') return 'Gelandang tengah';
+    if (p.contains('striker') || p.contains('forward') || p == 'st') {
+      return 'Striker';
+    }
+    if (p.contains('winger') || p == 'w') return 'Pemain sayap';
+    if (raw.isNotEmpty && raw != '-') return raw;
+
+    return switch (player.archetype) {
+      'GK' => 'Kiper',
+      'CB' => 'Bek tengah',
+      'FB' => 'Bek sayap',
+      'DM' => 'Gelandang bertahan',
+      'CM' => 'Gelandang tengah',
+      'AM' => 'Gelandang serang',
+      'W' => 'Pemain sayap',
+      _ => 'Pemain',
+    };
+  }
+
+  static String _footName(String foot) {
+    return switch (foot.trim().toLowerCase()) {
+      'right' => 'kanan',
+      'left' => 'kiri',
+      'both' => 'dua kaki',
+      _ => '',
+    };
+  }
+
+  static String _tacticSentence(Player player) {
+    return switch (_positionGroup(player)) {
+      'GK' => 'Cocok untuk tim yang membangun serangan dari belakang.',
+      'DF' =>
+        'Cocok untuk tim yang rapat di belakang dan cepat memulai serangan.',
+      'MF' => 'Cocok untuk tim yang main cepat dan menguasai tengah.',
+      _ => 'Cocok untuk tim yang main cepat dan menyerang lewat sayap.',
+    };
   }
 
   static PlayerFeature _topFeature(Player player) {
@@ -690,25 +789,100 @@ class _AiDossierCard extends StatelessWidget {
   static List<String> _strengths(Player player) {
     final sorted = [...player.radarAxes]
       ..sort((a, b) => player.radarValue(b).compareTo(player.radarValue(a)));
-    return sorted
-        .take(3)
-        .map(
-          (f) =>
-              '${f.label} (skor ${player.radarValue(f).toStringAsFixed(0)}): ${f.description}.',
-        )
-        .toList();
+    return sorted.take(3).map(_strengthSentence).toList();
   }
 
   static List<String> _weaknesses(Player player) {
     final sorted = [...player.radarAxes]
       ..sort((a, b) => player.radarValue(a).compareTo(player.radarValue(b)));
-    return sorted
-        .take(2)
-        .map(
-          (f) =>
-              '${f.label} (skor ${player.radarValue(f).toStringAsFixed(0)}): perlu peningkatan ${f.description.toLowerCase()}.',
-        )
-        .toList();
+    return sorted.take(2).map(_weaknessSentence).toList();
+  }
+
+  static String _topClause(PlayerFeature feature) {
+    return switch (feature) {
+      PlayerFeature.npgP90 => 'mencetak gol dari dalam kotak tanpa penalti',
+      PlayerFeature.astP90 => 'memberi umpan terakhir untuk rekan setim',
+      PlayerFeature.shP90 => 'melepas tembakan ke arah gawang',
+      PlayerFeature.sotP90 => 'mengarahkan tembakan tepat sasaran',
+      PlayerFeature.crsP90 => 'mengirim umpan silang dari sisi lapangan',
+      PlayerFeature.intP90 => 'memotong umpan lawan di tengah',
+      PlayerFeature.tklwP90 => 'merebut bola dengan tekel bersih',
+      PlayerFeature.flsP90 => 'bermain disiplin tanpa banyak melanggar',
+      PlayerFeature.fldP90 => 'menggiring bola sampai dilanggar lawan',
+      PlayerFeature.offP90 => 'menjaga garis agar tidak terjebak offside',
+      PlayerFeature.savePct => 'menyelamatkan tembakan ke gawang',
+      PlayerFeature.gaP90 => 'menjaga gawang agar tidak kebobolan',
+      PlayerFeature.csPct => 'menjaga gawang tetap tanpa kebobolan',
+      PlayerFeature.savesP90 => 'melakukan penyelamatan di bawah mistar',
+      PlayerFeature.sotaP90 => 'menghadapi tembakan lawan dengan tenang',
+    };
+  }
+
+  static String _strengthSentence(PlayerFeature feature) {
+    return switch (feature) {
+      PlayerFeature.npgP90 =>
+        'Rajin mencetak gol dari dalam kotak tanpa penalti.',
+      PlayerFeature.astP90 => 'Rajin memberi umpan terakhir untuk rekan setim.',
+      PlayerFeature.shP90 => 'Rajin menembak ke arah gawang.',
+      PlayerFeature.sotP90 => 'Tembakannya sering tepat sasaran.',
+      PlayerFeature.crsP90 => 'Rajin mengirim umpan silang dari sisi lapangan.',
+      PlayerFeature.intP90 => 'Rajin memotong umpan lawan di tengah.',
+      PlayerFeature.tklwP90 => 'Rajin merebut bola dengan tekel bersih.',
+      PlayerFeature.flsP90 => 'Bermain disiplin dan jarang melanggar lawan.',
+      PlayerFeature.fldP90 => 'Sering mendapat pelanggaran saat membawa bola.',
+      PlayerFeature.offP90 =>
+        'Pandai menjaga garis agar tidak terjebak offside.',
+      PlayerFeature.savePct => 'Rajin menyelamatkan tembakan ke gawang.',
+      PlayerFeature.gaP90 => 'Gawangnya jarang kebobolan.',
+      PlayerFeature.csPct => 'Sering menyelesaikan laga tanpa kebobolan.',
+      PlayerFeature.savesP90 => 'Rajin melakukan penyelamatan di bawah mistar.',
+      PlayerFeature.sotaP90 => 'Tetap tenang saat menghadapi tembakan lawan.',
+    };
+  }
+
+  static String _weaknessSentence(PlayerFeature feature) {
+    return switch (feature) {
+      PlayerFeature.npgP90 =>
+        'Masih jarang mencetak gol, perlu lebih sering masuk kotak.',
+      PlayerFeature.astP90 =>
+        'Jarang memberi assist, perlu lebih aktif membuka ruang.',
+      PlayerFeature.shP90 =>
+        'Kurang rajin menembak, perlu lebih berani melepas tembakan.',
+      PlayerFeature.sotP90 =>
+        'Tembakan belum tepat sasaran, perlu latihan akurasi.',
+      PlayerFeature.crsP90 =>
+        'Umpan silang masih jarang, perlu dilatih dari sisi lapangan.',
+      PlayerFeature.intP90 =>
+        'Jarang memotong umpan, perlu lebih cepat membaca arah bola.',
+      PlayerFeature.tklwP90 =>
+        'Tekel belum banyak berhasil, perlu latihan merebut bola.',
+      PlayerFeature.flsP90 =>
+        'Terlalu sering melanggar, perlu lebih tenang dalam bertahan.',
+      PlayerFeature.fldP90 =>
+        'Jarang mendapat pelanggaran, perlu lebih berani membawa bola.',
+      PlayerFeature.offP90 =>
+        'Sering terjebak offside, perlu dilatih menjaga garis.',
+      PlayerFeature.savePct =>
+        'Persentase penyelamatan masih rendah, perlu latihan refleks.',
+      PlayerFeature.gaP90 =>
+        'Terlalu sering kebobolan, perlu memperbaiki posisi.',
+      PlayerFeature.csPct =>
+        'Masih jarang finis tanpa kebobolan, perlu lebih rapat menjaga gawang.',
+      PlayerFeature.savesP90 =>
+        'Jarang melakukan penyelamatan, perlu lebih sigap.',
+      PlayerFeature.sotaP90 => 'Perlu lebih siap menghadapi tembakan lawan.',
+    };
+  }
+}
+
+class _DossierSectionLabel extends StatelessWidget {
+  const _DossierSectionLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(text, style: AppTypography.labelLg(color: AppColors.sage));
   }
 }
 
@@ -730,6 +904,8 @@ class _BulletRow extends StatelessWidget {
           Expanded(
             child: Text(
               text,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: AppTypography.bodySm(color: AppColors.sage),
             ),
           ),
@@ -762,9 +938,9 @@ class _SimilarSection extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Text('Similar Players', style: AppTypography.headlineMd()),
+              child: Text('Pemain Mirip', style: AppTypography.headlineMd()),
             ),
-            Text('KNN Profile Match', style: AppTypography.bodySm()),
+            Text('Kecocokan Profil', style: AppTypography.bodySm()),
           ],
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -921,7 +1097,7 @@ class _WhyPlayerSectionState extends State<_WhyPlayerSection> {
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: Text(
-                      'Memuat penjelasan SHAP...',
+                      'Memuat penjelasan nilai pasar...',
                       style: AppTypography.bodySm(color: AppColors.sageSoft),
                     ),
                   ),
@@ -943,7 +1119,7 @@ class _WhyPlayerSectionState extends State<_WhyPlayerSection> {
                 SectionHeader(
                   title: 'Mengapa Pemain Ini?',
                   subtitle: data.fromExplain
-                      ? 'Kontribusi tiap atribut terhadap nilai pasar (SHAP)'
+                      ? 'Kontribusi tiap atribut terhadap nilai pasar'
                       : 'Kontribusi tiap atribut terhadap skor kecocokan',
                 ),
                 const SizedBox(height: AppSpacing.md),

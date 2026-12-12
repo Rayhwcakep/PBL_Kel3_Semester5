@@ -24,6 +24,15 @@ void main() {
     expect(provider.players.every((p) => p.age <= 23), isTrue);
   });
 
+  test('loadPlayers mencatat waktu data terakhir dimuat', () async {
+    final provider = _provider();
+    expect(provider.lastLoadedAt, isNull);
+
+    await provider.loadPlayers();
+
+    expect(provider.lastLoadedAt, isNotNull);
+  });
+
   test('searchPlayers tidak mengubah daftar utama', () async {
     final provider = _provider();
     await provider.loadPlayers();

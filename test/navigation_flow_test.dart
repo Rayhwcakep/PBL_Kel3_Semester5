@@ -37,11 +37,11 @@ void main() {
   testWidgets('Find Similar Player membuka layar pencarian, bukan Home', (
     tester,
   ) async {
-    await _openQuickAction(tester, 'Find Similar Player');
+    await _openQuickAction(tester, 'Cari Pemain Mirip');
 
     expect(find.text('Find Similar'), findsOneWidget);
     expect(find.text('Pilih pemain acuan'), findsOneWidget);
-    expect(find.text('Hello, Scout'), findsNothing);
+    expect(find.text('Halo, Scout'), findsNothing);
 
     await tester.ensureVisible(find.text('Pilih Pemain'));
     await tester.pumpAndSettle();
@@ -53,17 +53,17 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Find Similar'), findsOneWidget);
-    expect(find.text('Hello, Scout'), findsNothing);
+    expect(find.text('Halo, Scout'), findsNothing);
   });
 
   testWidgets('Compare Players membuka layar Compare dan tetap di sana', (
     tester,
   ) async {
-    await _openQuickAction(tester, 'Compare Players');
+    await _openQuickAction(tester, 'Bandingkan Pemain');
 
     expect(find.text('Compare'), findsOneWidget);
     expect(find.text('Pemain A'), findsOneWidget);
-    expect(find.text('Hello, Scout'), findsNothing);
+    expect(find.text('Halo, Scout'), findsNothing);
 
     await tester.tap(find.text('Pemain A'));
     await tester.pumpAndSettle();
@@ -74,13 +74,13 @@ void main() {
 
     expect(find.text('Compare'), findsOneWidget);
     expect(find.text('Lamine Yamal'), findsOneWidget);
-    expect(find.text('Hello, Scout'), findsNothing);
+    expect(find.text('Halo, Scout'), findsNothing);
   });
 
   testWidgets('Similar Player di Find by Tactic menampilkan pesan dan tetap', (
     tester,
   ) async {
-    await _openQuickAction(tester, 'Find by Tactic');
+    await _openQuickAction(tester, 'Cari Berdasarkan Taktik');
     expect(find.text('Find by Tactic'), findsOneWidget);
 
     await tester.tap(find.text('Similar Player'));
@@ -91,7 +91,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Find by Tactic'), findsOneWidget);
-    expect(find.text('Hello, Scout'), findsNothing);
+    expect(find.text('Halo, Scout'), findsNothing);
     expect(find.text('Find Similar'), findsNothing);
   });
 }

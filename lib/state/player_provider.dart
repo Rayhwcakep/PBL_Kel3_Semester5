@@ -16,10 +16,14 @@ class PlayerProvider extends ChangeNotifier {
   PlayerQuery _filter = const PlayerQuery();
   bool _isLoading = false;
   String? _error;
+  DateTime? _lastLoadedAt;
 
   List<Player> get players => _players;
   bool get isLoading => _isLoading;
   String? get error => _error;
+
+  /// Waktu data terakhir berhasil dimuat, dipakai notifikasi beranda.
+  DateTime? get lastLoadedAt => _lastLoadedAt;
 
   /// Daftar posisi unik dari dataset, dipakai untuk dropdown filter.
   List<String> get positions {
@@ -39,23 +43,31 @@ class PlayerProvider extends ChangeNotifier {
     return unique;
   }
 
-  /// Pemain dengan pertumbuhan nilai pasar tertinggi (untuk "Rising Value").
-  List<Player> get risingValue {
-    final sorted = [..._players];
-    sorted.sort((a, b) => b.trendPercent.compareTo(a.trendPercent));
+  /// Pemain muda (umur 21 tahun ke bawah) dengan pertumbuhan nilai pasar
+  /// tertinggi.
+  ///
+  /// Daftar ini dipakai bagian "Nilai Pasar Naik" di beranda dan menjadi
+  /// daftar wonderkid: hanya pemain berumur 21 tahun ke bawah.
+  List<Player> get wonderkids {
+    final sorted = _players.where((p) => p.age <= 21).toList()
+      ..sort((a, b) => b.trendPercent.compareTo(a.trendPercent));
     return sorted;
   }
+
+  /// Nama lama untuk [wonderkids], dipakai bagian "Rising Value".
+  List<Player> get risingValue => wonderkids;
 
   /// Pemain dengan kontribusi gol (gol + assist) per 90 tertinggi
   /// (untuk "Top Performers").
   List<Player> topPerformers({String? positionGroup, int limit = 5}) {
-    final filtered = _players.where((p) {
-      if (positionGroup == null) return true;
-      return p.positionGroup == positionGroup;
-    }).toList()..sort(
-      (a, b) =>
-          b.metrics.goalContribution.compareTo(a.metrics.goalContribution),
-    );
+    final filtered =
+        _players.where((p) {
+          if (positionGroup == null) return true;
+          return p.positionGroup == positionGroup;
+        }).toList()..sort(
+          (a, b) =>
+              b.metrics.goalContribution.compareTo(a.metrics.goalContribution),
+        );
     return filtered.take(limit).toList();
   }
 
@@ -79,6 +91,7 @@ class PlayerProvider extends ChangeNotifier {
 
     try {
       _players = await _repository.getPlayers(filter: _filter);
+      _lastLoadedAt = DateTime.now();
     } on ApiException catch (e) {
       _error = e.message;
     } catch (e) {

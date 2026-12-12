@@ -453,11 +453,14 @@ class _DnaMatrix extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Tactical DNA Matrix',
+                  'Matriks DNA Taktik',
                   style: AppTypography.headlineMd(),
                 ),
               ),
-              const MetricBadge(label: 'ML Adjusted', icon: Icons.auto_awesome),
+              const MetricBadge(
+                label: 'Disesuaikan Model',
+                icon: Icons.auto_awesome,
+              ),
               const SizedBox(width: AppSpacing.sm),
               Column(
                 children: [
@@ -465,7 +468,7 @@ class _DnaMatrix extends StatelessWidget {
                     '${archetype.dna.length}',
                     style: AppTypography.statMd().copyWith(fontSize: 20),
                   ),
-                  const OverlineLabel('Metrics'),
+                  const OverlineLabel('Metrik'),
                 ],
               ),
             ],
