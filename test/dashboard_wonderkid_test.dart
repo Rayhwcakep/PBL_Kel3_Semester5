@@ -5,7 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:scout_ml/app.dart';
 import 'package:scout_ml/data/repositories/scouting_repository.dart';
 import 'package:scout_ml/data/services/mock_scouting_service.dart';
-import 'package:scout_ml/presentation/widgets/player_cards.dart';
+import 'package:scout_ml/presentation/screens/player_detail_screen.dart';
 import 'package:scout_ml/state/compare_provider.dart';
 import 'package:scout_ml/state/feature_catalog_provider.dart';
 import 'package:scout_ml/state/player_provider.dart';
@@ -51,27 +51,38 @@ Future<void> _scrollTo(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
-  testWidgets('Daftar wonderkid hanya berisi pemain umur 21 ke bawah', (
+  testWidgets('Kartu wonderkid menampilkan lima baris pemain U-21', (
     tester,
   ) async {
     await _pumpApp(tester);
 
-    await _scrollTo(tester, find.text('Nilai Pasar Naik'));
+    await _scrollTo(tester, find.text('Wonderkid'));
 
-    expect(find.text('Nilai Pasar Naik'), findsOneWidget);
-    expect(find.text('U21'), findsWidgets);
+    expect(find.text('Wonderkid'), findsOneWidget);
 
-    final cards = tester.widgetList<RisingValueCard>(
-      find.byType(RisingValueCard),
+    final provider = Provider.of<PlayerProvider>(
+      tester.element(find.byType(ScoutApp)),
+      listen: false,
     );
-    expect(cards, isNotEmpty);
-    for (final card in cards) {
-      expect(
-        card.player.age,
-        lessThanOrEqualTo(21),
-        reason: '${card.player.name} berumur ${card.player.age} tahun',
-      );
+    final expected = provider.wonderkids();
+    expect(expected, isNotEmpty);
+    expect(expected.length, lessThanOrEqualTo(5));
+    expect(find.text('U-21'), findsNWidgets(expected.length));
+
+    for (final player in expected) {
+      expect(player.age, lessThanOrEqualTo(21));
+      expect(find.text(player.rating.toStringAsFixed(2)), findsWidgets);
     }
+  });
+
+  testWidgets('Baris wonderkid membuka dossier pemain', (tester) async {
+    await _pumpApp(tester);
+
+    await _scrollTo(tester, find.text('Wonderkid'));
+    await tester.tap(find.text('U-21').first);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(PlayerDetailScreen), findsOneWidget);
   });
 
   testWidgets('Teks lama tiga kartu dan PITCH IQ tidak muncul', (
@@ -93,13 +104,16 @@ void main() {
 
     expect(tester.takeException(), isNull);
 
+    await _scrollTo(tester, find.text('Wonderkid'));
+    expect(tester.takeException(), isNull);
+
     await _scrollTo(tester, find.text('Daftar Pantauan'));
 
     expect(tester.takeException(), isNull);
     expect(find.text('Daftar Pantauan'), findsOneWidget);
   });
 
-  test('wonderkids hanya mengembalikan pemain umur 21 ke bawah', () async {
+  test('wonderkids mengurutkan pemain umur 21 ke bawah menurut rating', () async {
     final provider = PlayerProvider(
       repository: ScoutingRepository(
         service: MockScoutingService(latency: Duration.zero),
@@ -108,8 +122,31 @@ void main() {
 
     await provider.loadPlayers();
 
-    expect(provider.wonderkids, isNotEmpty);
-    expect(provider.wonderkids.every((p) => p.age <= 21), isTrue);
-    expect(provider.wonderkids.length, lessThan(provider.players.length));
+    final wonderkids = provider.wonderkids();
+
+    expect(wonderkids, isNotEmpty);
+    expect(wonderkids.length, lessThanOrEqualTo(5));
+    expect(wonderkids.every((p) => p.age <= 21), isTrue);
+    for (var i = 1; i < wonderkids.length; i++) {
+      expect(
+        wonderkids[i - 1].rating,
+        greaterThanOrEqualTo(wonderkids[i].rating),
+      );
+    }
+  });
+
+  test('wonderkids menghormati batas umur dan jumlah', () async {
+    final provider = PlayerProvider(
+      repository: ScoutingRepository(
+        service: MockScoutingService(latency: Duration.zero),
+      ),
+    );
+
+    await provider.loadPlayers();
+
+    final limited = provider.wonderkids(maxAge: 19, limit: 3);
+
+    expect(limited.length, lessThanOrEqualTo(3));
+    expect(limited.every((p) => p.age <= 19), isTrue);
   });
 }

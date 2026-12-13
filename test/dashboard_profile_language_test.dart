@@ -67,8 +67,9 @@ void main() {
     expect(find.text('Analyzed'), findsNothing);
     expect(find.text('In Shortlist'), findsNothing);
 
-    await _scrollTo(tester, find.text('Nilai Pasar Naik'));
-    expect(find.text('Nilai Pasar Naik'), findsOneWidget);
+    await _scrollTo(tester, find.text('Wonderkid'));
+    expect(find.text('Wonderkid'), findsOneWidget);
+    expect(find.text('U-21'), findsWidgets);
 
     await _scrollTo(tester, find.text('Pemain Terbaik 2025/26'));
     expect(find.text('Pemain Terbaik 2025/26'), findsOneWidget);

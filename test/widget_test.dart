@@ -41,7 +41,7 @@ void main() {
     expect(find.text('Cari Berdasarkan Taktik'), findsWidgets);
   });
 
-  testWidgets('Beranda memakai angka ringkasan, bukan jumlah pemain termuat', (
+  testWidgets('Kartu wonderkid memakai pemain yang sudah termuat', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(400, 900);
@@ -49,12 +49,14 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
+    // Halaman pertama hanya 5 pemain; kartu wonderkid mengikuti data yang
+    // benar-benar termuat, bukan seluruh dataset.
+    final playerProvider = PlayerProvider(pageSize: 5);
+
     await tester.pumpWidget(
       MultiProvider(
         providers: [
-          // Halaman pertama hanya 5 pemain; angka total harus tetap dari
-          // `GET /meta/summary` (12 pemain contoh).
-          ChangeNotifierProvider(create: (_) => PlayerProvider(pageSize: 5)),
+          ChangeNotifierProvider.value(value: playerProvider),
           ChangeNotifierProvider(create: (_) => ScoutingProvider()),
           ChangeNotifierProvider(create: (_) => FeatureCatalogProvider()),
           ChangeNotifierProvider(create: (_) => TacticsProvider()),
@@ -69,8 +71,20 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
 
-    expect(find.text('12'), findsWidgets);
-    expect(find.text('Musim 2025/26'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Wonderkid'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    // Menggulir sampai kartu wonderkid memicu pemuatan halaman berikutnya;
+    // beri waktu agar permintaan tiruan selesai sebelum diperiksa.
+    await tester.pump(const Duration(seconds: 1));
+
+    final expected = playerProvider.wonderkids();
+    expect(expected, isNotEmpty);
+    expect(find.text('U-21'), findsNWidgets(expected.length));
+    expect(find.text('Database'), findsNothing);
   });
 
   testWidgets('Tombol tema mengganti mode gelap ke terang', (tester) async {

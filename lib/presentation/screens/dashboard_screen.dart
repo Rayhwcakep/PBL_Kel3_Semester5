@@ -10,6 +10,7 @@ import '../../state/shortlist_provider.dart';
 import '../../state/theme_provider.dart';
 import '../widgets/app_bars.dart';
 import '../widgets/chips.dart';
+import '../widgets/loading_view.dart';
 import '../widgets/mode_toggle.dart';
 import '../widgets/pill_button.dart';
 import '../widgets/player_cards.dart';
@@ -50,7 +51,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final provider = context.read<PlayerProvider>();
       if (provider.players.isEmpty) provider.loadPlayers();
-      if (provider.summary == null) provider.loadSummary();
     });
   }
 
@@ -73,10 +73,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     context.read<PlayerProvider>().loadMore();
   }
 
-  Future<void> _refresh() async {
-    final provider = context.read<PlayerProvider>();
-    await Future.wait([provider.loadPlayers(), provider.loadSummary()]);
-  }
+  Future<void> _refresh() => context.read<PlayerProvider>().loadPlayers();
 
   /// Membungkus bagian beranda dengan animasi muncul (fade + naik halus).
   Widget _reveal(Widget child, double start, double end) {
@@ -102,6 +99,13 @@ class _DashboardScreenState extends State<DashboardScreen>
     final shortlist = context.watch<ShortlistProvider>();
     final theme = context.watch<ThemeProvider>();
 
+    // Pemuatan pertama: belum ada data sama sekali. Selama ini daftar diganti
+    // indikator loading agar pengguna tahu data sedang diambil.
+    final firstLoad = players.isLoading && players.players.isEmpty;
+    // Gagal memuat tanpa data lama: tampilkan pesan error, bukan daftar kosong.
+    final failedWithoutData =
+        players.error != null && players.players.isEmpty;
+
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
@@ -111,6 +115,9 @@ class _DashboardScreenState extends State<DashboardScreen>
           onRefresh: _refresh,
           child: ListView(
             controller: _scrollController,
+            // Tetap bisa digulir walau isinya pendek (mis. saat error) supaya
+            // pull-to-refresh selalu bisa dipakai.
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.only(bottom: AppSpacing.navClearance),
             children: [
               _reveal(
@@ -169,43 +176,69 @@ class _DashboardScreenState extends State<DashboardScreen>
                 0,
                 0.45,
               ),
-              _reveal(
-                _SummaryRow(
-                  players: players,
-                  shortlistCount: shortlist.count,
+              const SizedBox(height: AppSpacing.lg),
+              if (firstLoad)
+                _reveal(
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
+                    child: LoadingView(message: 'Memuat data pemain...'),
+                  ),
+                  0.2,
+                  0.66,
+                )
+              else ...[
+                if (players.error != null) ...[
+                  _reveal(
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.margin,
+                      ),
+                      child: _DataErrorCard(
+                        message: players.error!,
+                        onRetry: () =>
+                            context.read<PlayerProvider>().loadPlayers(),
+                      ),
+                    ),
+                    0.2,
+                    0.66,
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                ],
+                _reveal(
+                  _QuickActions(
+                    onTactic: () => _openTactic(context),
+                    onSimilar: () => _openSimilar(context),
+                    onCompare: () => _openCompare(context),
+                  ),
+                  0.2,
+                  0.66,
                 ),
-                0.08,
-                0.5,
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              _reveal(
-                _QuickActions(
-                  onTactic: () => _openTactic(context),
-                  onSimilar: () => _openSimilar(context),
-                  onCompare: () => _openCompare(context),
-                ),
-                0.2,
-                0.66,
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              _reveal(_RisingValue(players: players.wonderkids), 0.3, 0.76),
-              const SizedBox(height: AppSpacing.lg),
-              _reveal(
-                _TopPerformers(
-                  players: players,
-                  positionGroup: _positionGroup,
-                  onGroupChanged: (value) =>
-                      setState(() => _positionGroup = value),
-                ),
-                0.4,
-                0.86,
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              _reveal(
-                _ShortlistSummary(shortlist: shortlist.players),
-                0.5,
-                0.96,
-              ),
+                if (!failedWithoutData) ...[
+                  const SizedBox(height: AppSpacing.lg),
+                  _reveal(
+                    _WonderkidSection(players: players.wonderkids()),
+                    0.3,
+                    0.76,
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  _reveal(
+                    _TopPerformers(
+                      players: players,
+                      positionGroup: _positionGroup,
+                      onGroupChanged: (value) =>
+                          setState(() => _positionGroup = value),
+                    ),
+                    0.4,
+                    0.86,
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  _reveal(
+                    _ShortlistSummary(shortlist: shortlist.players),
+                    0.5,
+                    0.96,
+                  ),
+                ],
+              ],
             ],
           ),
         ),
@@ -395,62 +428,56 @@ class _ProfileDot extends StatelessWidget {
   }
 }
 
-class _SummaryRow extends StatelessWidget {
-  const _SummaryRow({required this.players, required this.shortlistCount});
+/// Kartu pesan gagal memuat data pemain dengan tombol coba lagi.
+class _DataErrorCard extends StatelessWidget {
+  const _DataErrorCard({required this.message, required this.onRetry});
 
-  final PlayerProvider players;
-  final int shortlistCount;
+  final String message;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
-    final summary = players.summary;
-    // Angka diambil dari ringkasan backend, bukan dari jumlah pemain yang
-    // sudah termuat, karena daftar dimuat bertahap per 300 pemain.
-    final total = summary?.totalPlayers ?? players.players.length;
-    final leagues = summary?.leagueCount ?? players.leagues.length;
-    final season = summary?.season ?? '';
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.margin),
-      child: Row(
+    return ScoutCard(
+      borderColor: AppColors.error.withValues(alpha: 0.4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: SummaryMetricCard(
-              label: 'Pemain',
-              value: total == 0 ? '—' : _compact(total),
-              caption: 'Dianalisis',
-            ),
+          Row(
+            children: [
+              Icon(Icons.cloud_off_rounded, color: AppColors.error, size: 22),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  'Gagal memuat data pemain',
+                  style: AppTypography.titleMd(),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: SummaryMetricCard(
-              label: 'Liga',
-              value: leagues == 0 ? '—' : '$leagues',
-              caption: season.isEmpty ? 'Musim 25/26' : 'Musim $season',
-            ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            message,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.bodySm(color: AppColors.sageSoft),
           ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: SummaryMetricCard(
-              label: 'Dipantau',
-              value: '$shortlistCount',
-              caption: 'Di Daftar Pantau',
+          const SizedBox(height: AppSpacing.md),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: SizedBox(
+              width: 160,
+              child: PillButton(
+                label: 'Coba lagi',
+                icon: Icons.refresh,
+                variant: PillButtonVariant.secondary,
+                height: 44,
+                onPressed: onRetry,
+              ),
             ),
           ),
         ],
       ),
     );
-  }
-
-  static String _compact(int value) {
-    final text = value.toString();
-    if (text.length <= 3) return text;
-    final buffer = StringBuffer();
-    for (var i = 0; i < text.length; i++) {
-      if (i > 0 && (text.length - i) % 3 == 0) buffer.write(',');
-      buffer.write(text[i]);
-    }
-    return buffer.toString();
   }
 }
 
@@ -507,47 +534,193 @@ class _QuickActions extends StatelessWidget {
   }
 }
 
-class _RisingValue extends StatelessWidget {
-  const _RisingValue({required this.players});
+/// Kartu "Wonderkid": lima pemain muda (U-21) dengan rating tertinggi.
+class _WonderkidSection extends StatefulWidget {
+  const _WonderkidSection({required this.players});
 
   final List<Player> players;
 
   @override
-  Widget build(BuildContext context) {
-    if (players.isEmpty) return const SizedBox.shrink();
+  State<_WonderkidSection> createState() => _WonderkidSectionState();
+}
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.margin),
-          child: SectionHeader(
-            title: 'Nilai Pasar Naik',
-            trailing: const SoftChip('U21'),
+class _WonderkidSectionState extends State<_WonderkidSection>
+    with SingleTickerProviderStateMixin {
+  /// Jeda kemunculan antar baris.
+  static const Duration _stagger = Duration(milliseconds: 60);
+
+  /// Durasi angka rating naik dari 0 ke nilai aslinya.
+  static const Duration _countUp = Duration(milliseconds: 600);
+
+  late final AnimationController _controller;
+
+  Duration _durationFor(int rows) {
+    final gaps = rows > 1 ? rows - 1 : 0;
+    return _countUp + _stagger * gaps;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: _durationFor(widget.players.length),
+    )..forward();
+  }
+
+  @override
+  void didUpdateWidget(covariant _WonderkidSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.players.length != widget.players.length) {
+      _controller.duration = _durationFor(widget.players.length);
+      _controller.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  /// Animasi baris ke-[index]: mulai setelah jeda stagger, lalu 600 ms naik.
+  Animation<double> _rowAnimation(int index) {
+    final total = _controller.duration!.inMilliseconds;
+    final begin = (_stagger.inMilliseconds * index) / total;
+    final end = (begin * total + _countUp.inMilliseconds) / total;
+    return CurvedAnimation(
+      parent: _controller,
+      curve: Interval(
+        begin.clamp(0.0, 1.0),
+        end.clamp(0.0, 1.0),
+        curve: Curves.easeOutCubic,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final players = widget.players;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.margin),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SectionHeader(
+            title: 'Wonderkid',
+            trailing: OverlineLabel('Rating 0-10'),
           ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        SizedBox(
-          height: 206,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.margin),
-            itemCount: players.length,
-            separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
-            itemBuilder: (context, index) {
-              final player = players[index];
-              return RisingValueCard(
-                player: player,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => PlayerDetailScreen(player: player),
+          const SizedBox(height: AppSpacing.sm),
+          ScoutCard(
+            child: players.isEmpty
+                ? Text(
+                    'Belum ada data wonderkid',
+                    style: AppTypography.bodySm(),
+                  )
+                : Column(
+                    children: [
+                      for (var i = 0; i < players.length; i++) ...[
+                        if (i > 0) const Divider(height: 1),
+                        _WonderkidRow(
+                          player: players[i],
+                          animation: _rowAnimation(i),
+                        ),
+                      ],
+                    ],
                   ),
-                ),
-              );
-            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WonderkidRow extends StatelessWidget {
+  const _WonderkidRow({required this.player, required this.animation});
+
+  final Player player;
+  final Animation<double> animation;
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: animation,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0.03, 0),
+          end: Offset.zero,
+        ).animate(animation),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => PlayerDetailScreen(player: player),
+              ),
+            ),
+            borderRadius: AppRadius.controlBorder,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+              child: Row(
+                children: [
+                  PlayerAvatar(player: player, size: 40),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                player.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.headlineMd().copyWith(
+                                  fontSize: 16,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            const SoftChip('U-21'),
+                          ],
+                        ),
+                        const SizedBox(height: 1),
+                        Text(
+                          '${player.club} · ${player.league}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.bodySm(
+                            color: AppColors.sageSoft,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      AnimatedBuilder(
+                        animation: animation,
+                        builder: (context, _) => Text(
+                          (player.rating * animation.value).toStringAsFixed(2),
+                          style: AppTypography.titleMd().copyWith(fontSize: 16),
+                        ),
+                      ),
+                      Text(
+                        '${player.age} th',
+                        style: AppTypography.labelMd(color: AppColors.sageSoft),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
-      ],
+      ),
     );
   }
 }

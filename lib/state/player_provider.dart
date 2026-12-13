@@ -70,19 +70,15 @@ class PlayerProvider extends ChangeNotifier {
     return unique;
   }
 
-  /// Pemain muda (umur 21 tahun ke bawah) dengan pertumbuhan nilai pasar
-  /// tertinggi.
+  /// Pemain muda (umur [maxAge] ke bawah) dengan rating musim tertinggi.
   ///
-  /// Daftar ini dipakai bagian "Nilai Pasar Naik" di beranda dan menjadi
-  /// daftar wonderkid: hanya pemain berumur 21 tahun ke bawah.
-  List<Player> get wonderkids {
-    final sorted = _players.where((p) => p.age <= 21).toList()
-      ..sort((a, b) => b.trendPercent.compareTo(a.trendPercent));
-    return sorted;
+  /// Dipakai kartu "Wonderkid" di beranda: diurutkan menurut [Player.rating]
+  /// menurun lalu diambil [limit] pemain teratas.
+  List<Player> wonderkids({int maxAge = 21, int limit = 5}) {
+    final sorted = _players.where((p) => p.age <= maxAge).toList()
+      ..sort((a, b) => b.rating.compareTo(a.rating));
+    return sorted.take(limit).toList();
   }
-
-  /// Nama lama untuk [wonderkids], dipakai bagian "Nilai Pasar Naik".
-  List<Player> get risingValue => wonderkids;
 
   /// Pemain dengan rating musim tertinggi (untuk "Top Performers").
   ///

@@ -18,7 +18,7 @@ import '../widgets/radar_chart.dart';
 import '../widgets/scout_card.dart';
 import 'player_picker_screen.dart';
 
-/// Halaman Compare — analisis head-to-head dua pemain.
+/// Halaman Compare — analisis dua pemain secara berdampingan.
 class CompareScreen extends StatelessWidget {
   const CompareScreen({super.key, this.embedded = true});
 
@@ -62,7 +62,7 @@ class CompareScreen extends StatelessWidget {
                       onPressed: compare.swap,
                       icon: const Icon(Icons.swap_horiz, size: 17),
                       label: Text(
-                        'Switch Roles',
+                        'Tukar Posisi',
                         style: AppTypography.labelLg(color: AppColors.sage),
                       ),
                     ),
@@ -77,7 +77,7 @@ class CompareScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '2025/26 Head-to-Head Analysis',
+                    'Analisis Berdampingan 2025/26',
                     style: AppTypography.bodySm(color: AppColors.sage),
                   ),
                   const SizedBox(height: AppSpacing.md),
@@ -111,7 +111,7 @@ class CompareScreen extends StatelessWidget {
                 child: EmptyStateView(
                   title: 'Pilih dua pemain',
                   message:
-                      'Ketuk salah satu slot di atas untuk mencari pemain dari database.',
+                      'Ketuk salah satu slot di atas untuk mencari pemain.',
                   icon: Icons.balance_outlined,
                 ),
               )
@@ -215,7 +215,7 @@ class CompareScreen extends StatelessWidget {
                   horizontal: AppSpacing.margin,
                 ),
                 child: PillButton(
-                  label: 'Add both to Shortlist',
+                  label: 'Tambahkan keduanya ke Pantauan',
                   icon: Icons.bookmark_add_outlined,
                   onPressed: () {
                     final shortlist = context.read<ShortlistProvider>();
@@ -309,7 +309,7 @@ class _SlotCard extends StatelessWidget {
             style: AppTypography.headlineMd().copyWith(fontSize: 19),
           ),
           Text(
-            '${p.club} · ${p.age}y',
+            '${p.club} · ${p.age} th',
             textAlign: TextAlign.center,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -321,7 +321,7 @@ class _SlotCard extends StatelessWidget {
             children: [
               Flexible(
                 child: PillButton(
-                  label: 'Change',
+                  label: 'Ganti',
                   variant: PillButtonVariant.secondary,
                   height: 36,
                   onPressed: onTap,
@@ -354,10 +354,10 @@ class _RadarComparison extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Tactical Radar Comparison', style: AppTypography.headlineMd()),
+          Text('Perbandingan Radar', style: AppTypography.headlineMd()),
           const SizedBox(height: 2),
           Text(
-            'Percentile rankings against Top 5 European League players',
+            'Peringkat dibanding pemain Liga Top 5 Eropa',
             style: AppTypography.bodySm(color: AppColors.sageSoft),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -403,10 +403,13 @@ class _RadarComparison extends StatelessWidget {
             ),
           ],
           const SizedBox(height: AppSpacing.sm),
-          Row(
+          // Wrap, bukan Row: nama panjang bisa turun baris sehingga tidak
+          // meluber pada layar sempit.
+          Wrap(
+            spacing: AppSpacing.md,
+            runSpacing: AppSpacing.xs,
             children: [
               _LegendDot(color: AppColors.playerA, label: left.name),
-              const SizedBox(width: AppSpacing.md),
               _LegendDot(color: AppColors.playerB, label: right.name),
             ],
           ),
@@ -486,37 +489,37 @@ class _HeadToHead extends StatelessWidget {
     if (rows.isEmpty) {
       rows.addAll([
         (
-          'GOALS / 90',
+          'GOL / 90',
           left.metrics.goals,
           right.metrics.goals,
           left.metrics.goals >= right.metrics.goals,
         ),
         (
-          'ASSISTS / 90',
+          'ASSIST / 90',
           left.metrics.assists,
           right.metrics.assists,
           left.metrics.assists >= right.metrics.assists,
         ),
         (
-          'SHOTS / 90',
+          'TEMBAKAN / 90',
           left.metrics.shots,
           right.metrics.shots,
           left.metrics.shots >= right.metrics.shots,
         ),
         (
-          'CROSSING / 90',
+          'UMPAN SILANG / 90',
           left.metrics.crossing,
           right.metrics.crossing,
           left.metrics.crossing >= right.metrics.crossing,
         ),
         (
-          'TACKLES / 90',
+          'TEKEL / 90',
           left.metrics.tackles,
           right.metrics.tackles,
           left.metrics.tackles >= right.metrics.tackles,
         ),
         (
-          'INTERCEPTIONS / 90',
+          'INTERSEP / 90',
           left.metrics.interceptions,
           right.metrics.interceptions,
           left.metrics.interceptions >= right.metrics.interceptions,
@@ -531,7 +534,10 @@ class _HeadToHead extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text('Head to Head', style: AppTypography.headlineMd()),
+                child: Text(
+                  'Angka Berdampingan',
+                  style: AppTypography.headlineMd(),
+                ),
               ),
               Text(
                 '${_short(left.name)} · ${_short(right.name)}',
@@ -540,7 +546,7 @@ class _HeadToHead extends StatelessWidget {
             ],
           ),
           Text(
-            'Normalized per 90-minute outputs',
+            'Angka per 90 menit yang sudah disetarakan',
             style: AppTypography.bodySm(color: AppColors.sageSoft),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -640,11 +646,11 @@ class _ProfileComparison extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rows = <(String, String, String)>[
-      ('AGE', '${left.age} yrs', '${right.age} yrs'),
-      ('MARKET VALUE', left.marketValueLabel, right.marketValueLabel),
-      ('12M TREND', left.trendLabel, right.trendLabel),
-      ('CONTRACT', left.contractUntil, right.contractUntil),
-      ('PREFERRED FOOT', left.foot, right.foot),
+      ('UMUR', '${left.age} th', '${right.age} th'),
+      ('NILAI PASAR', left.marketValueLabel, right.marketValueLabel),
+      ('TREN 12 BLN', left.trendLabel, right.trendLabel),
+      ('KONTRAK', left.contractUntil, right.contractUntil),
+      ('KAKI DOMINAN', _footLabel(left.foot), _footLabel(right.foot)),
     ];
 
     return ScoutCard(
@@ -655,11 +661,11 @@ class _ProfileComparison extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Profile Comparison',
+                  'Profil Berdampingan',
                   style: AppTypography.headlineMd(),
                 ),
               ),
-              const OverlineLabel('Contract & Value'),
+              const OverlineLabel('Kontrak & Nilai'),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
@@ -670,6 +676,20 @@ class _ProfileComparison extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// Nama kaki dominan dalam bahasa Indonesia.
+String _footLabel(String foot) {
+  switch (foot.toLowerCase()) {
+    case 'left':
+      return 'Kiri';
+    case 'both':
+      return 'Keduanya';
+    case 'right':
+      return 'Kanan';
+    default:
+      return foot;
   }
 }
 
@@ -887,7 +907,7 @@ class _VerdictCard extends StatelessWidget {
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
-                  'Matchday Context',
+                  'Konteks pertandingan',
                   textAlign: TextAlign.right,
                   style: AppTypography.bodySm(color: AppColors.sageSoft),
                 ),
