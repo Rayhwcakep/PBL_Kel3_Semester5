@@ -472,7 +472,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                 child: SectionHeader(
                   title: '${results.length} Similar Players',
                   trailing: MetricBadge(
-                    label: 'KNN Vector',
+                    label: 'Skor Kemiripan',
                     icon: Icons.auto_graph,
                     background: AppColors.surfaceContainer,
                     foreground: AppColors.sage,
