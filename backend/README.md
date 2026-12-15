@@ -4,6 +4,21 @@ Backend pencarian pemain dengan **KNN** (kemiripan gaya bermain) dan **SHAP**
 (penjelasan "pasar menghargai apa dari pemain ini"). Semua angka berasal dari
 dataset nyata FBref + Transfermarkt musim 2025/26, bukan atribut gaya FIFA.
 
+## Deploy
+
+Backend publik berjalan di Railway memakai `backend/Dockerfile`:
+
+- URL: <https://scoutify-api-production.up.railway.app>
+- Cek status: `curl https://scoutify-api-production.up.railway.app/api/v1/health`
+- CORS: `CORS_ORIGINS=*` sehingga aplikasi mobile dan web bisa memanggil API.
+- Container membaca variabel `PORT` dari Railway (lokal tetap 8000).
+
+Deploy ulang dari folder `backend`:
+
+```powershell
+railway up --detach
+```
+
 ## Menjalankan
 
 ```powershell

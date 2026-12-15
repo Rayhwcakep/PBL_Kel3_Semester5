@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'app.dart';
+import 'core/config/app_config.dart';
 import 'state/compare_provider.dart';
 import 'state/feature_catalog_provider.dart';
 import 'state/player_provider.dart';
@@ -10,8 +11,9 @@ import 'state/shortlist_provider.dart';
 import 'state/tactics_provider.dart';
 import 'state/theme_provider.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await AppConfig.loadSavedBaseUrl();
   runApp(
     MultiProvider(
       providers: [

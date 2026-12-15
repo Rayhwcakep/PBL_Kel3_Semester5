@@ -5,9 +5,12 @@ import '../models/api_exception.dart';
 
 /// Pembungkus tipis di atas Dio agar konfigurasi HTTP terpusat di satu tempat.
 class ApiClient {
-  ApiClient({Dio? dio}) : _dio = dio ?? _buildDio();
+  ApiClient({Dio? dio}) : _ownsDio = dio == null, _dio = dio ?? _buildDio();
 
   final Dio _dio;
+
+  /// `true` bila Dio dibuat sendiri oleh [ApiClient] (bukan disuntik test).
+  final bool _ownsDio;
 
   Dio get dio => _dio;
 
@@ -21,6 +24,13 @@ class ApiClient {
         responseType: ResponseType.json,
       ),
     );
+  }
+
+  /// Menyesuaikan baseUrl dengan pengaturan server terbaru di Profil.
+  void _syncBaseUrl() {
+    if (_ownsDio) {
+      _dio.options.baseUrl = '${AppConfig.baseUrl}${AppConfig.apiPrefix}';
+    }
   }
 
   /// GET dan ubah balasan menjadi [Map].
@@ -38,6 +48,7 @@ class ApiClient {
     };
 
     return _guard(() async {
+      _syncBaseUrl();
       final response = await _dio.get<dynamic>(
         path,
         queryParameters: params.isEmpty ? null : params,
@@ -52,6 +63,7 @@ class ApiClient {
     Map<String, dynamic> body,
   ) async {
     return _guard(() async {
+      _syncBaseUrl();
       final response = await _dio.post<dynamic>(path, data: body);
       return _asMap(response.data);
     });

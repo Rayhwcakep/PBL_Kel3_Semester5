@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/config/app_config.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
@@ -92,6 +93,13 @@ class ProfileScreen extends StatelessWidget {
                 horizontal: AppSpacing.margin,
               ),
               child: const _PreferencesCard(),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.margin,
+              ),
+              child: const _ServerCard(),
             ),
             const SizedBox(height: AppSpacing.md),
             Padding(
@@ -241,6 +249,160 @@ class _SwitchRowState extends State<_SwitchRow> {
         activeTrackColor: AppColors.surfaceHighest,
         onChanged: (value) => setState(() => _value = value),
       ),
+    );
+  }
+}
+
+class _ServerCard extends StatefulWidget {
+  const _ServerCard();
+
+  @override
+  State<_ServerCard> createState() => _ServerCardState();
+}
+
+class _ServerCardState extends State<_ServerCard> {
+  bool _busy = false;
+
+  Future<void> _changeServer() async {
+    final value = await showDialog<String>(
+      context: context,
+      builder: (_) => _ServerDialog(initialValue: AppConfig.baseUrl),
+    );
+    if (value == null || !mounted) return;
+
+    setState(() => _busy = true);
+    try {
+      await AppConfig.setBaseUrl(value);
+      if (!mounted) return;
+      context.read<PlayerProvider>().loadPlayers();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Alamat server diganti ke ${AppConfig.baseUrl}')),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Gagal mengganti server: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _resetServer() async {
+    setState(() => _busy = true);
+    try {
+      await AppConfig.resetBaseUrl();
+      if (!mounted) return;
+      context.read<PlayerProvider>().loadPlayers();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Alamat server dikembalikan ke bawaan')),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ScoutCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SectionHeader(title: 'Server'),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'Alamat backend yang dipakai aplikasi. Ganti hanya untuk demo '
+            'di jaringan lokal.',
+            style: AppTypography.bodySm(color: AppColors.sage),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(AppConfig.baseUrl, style: AppTypography.bodyMd()),
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.xs,
+            children: [
+              OutlinedButton.icon(
+                onPressed: _busy ? null : _changeServer,
+                icon: const Icon(Icons.dns_outlined, size: 18),
+                label: const Text('Ganti alamat server'),
+              ),
+              if (!AppConfig.isUsingDefaultBaseUrl)
+                TextButton(
+                  onPressed: _busy ? null : _resetServer,
+                  child: const Text('Pakai bawaan'),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ServerDialog extends StatefulWidget {
+  const _ServerDialog({required this.initialValue});
+
+  final String initialValue;
+
+  @override
+  State<_ServerDialog> createState() => _ServerDialogState();
+}
+
+class _ServerDialogState extends State<_ServerDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialValue,
+  );
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Ganti alamat server'),
+      content: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Masukkan alamat backend, misalnya https://server.contoh.com',
+              style: AppTypography.bodySm(color: AppColors.sage),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            TextFormField(
+              controller: _controller,
+              keyboardType: TextInputType.url,
+              autocorrect: false,
+              decoration: const InputDecoration(hintText: 'https://...'),
+              validator: (value) => AppConfig.isValidBaseUrl(value ?? '')
+                  ? null
+                  : 'Alamat server tidak valid.',
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Batal'),
+        ),
+        FilledButton(
+          onPressed: () {
+            if (_formKey.currentState?.validate() ?? false) {
+              Navigator.of(context).pop(_controller.text);
+            }
+          },
+          child: const Text('Simpan'),
+        ),
+      ],
     );
   }
 }

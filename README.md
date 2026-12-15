@@ -29,11 +29,18 @@ batasan model ada di [backend/README.md](backend/README.md).
 flutter run
 ```
 
-Saat ini aplikasi masih memakai data contoh (`AppConfig.useMockData = true`).
-Untuk memakai API asli:
+Aplikasi memakai backend publik `https://scoutify-api-production.up.railway.app`
+(`AppConfig.useMockData = false`). Untuk demo lokal, alamat server bisa diganti
+lewat halaman **Profil > Ganti alamat server**, atau saat build:
 
 ```powershell
-flutter run --dart-define=USE_MOCK=false --dart-define=API_BASE_URL=http://10.0.2.2:8000
+flutter run --dart-define=API_BASE_URL=http://127.0.0.1:8000
+```
+
+Untuk memakai data contoh tanpa backend:
+
+```powershell
+flutter run --dart-define=USE_MOCK=true
 ```
 
 Catatan: skema data backend sudah memakai **10 statistik nyata** (gol, assist,
