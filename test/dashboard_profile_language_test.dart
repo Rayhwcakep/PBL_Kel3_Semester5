@@ -3,6 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import 'package:scout_ml/app.dart';
+import 'package:scout_ml/data/models/player_summary.dart';
+import 'package:scout_ml/data/repositories/scouting_repository.dart';
+import 'package:scout_ml/data/services/mock_scouting_service.dart';
+import 'package:scout_ml/presentation/screens/profile_screen.dart';
 import 'package:scout_ml/state/compare_provider.dart';
 import 'package:scout_ml/state/feature_catalog_provider.dart';
 import 'package:scout_ml/state/player_provider.dart';
@@ -122,5 +126,83 @@ void main() {
     await _scrollTo(tester, find.text('Tentang'));
     expect(find.textContaining('pembelajaran mesin'), findsOneWidget);
     expect(find.textContaining('machine learning'), findsNothing);
+    expect(find.text('PBL Kelompok 4 · Semester 5'), findsOneWidget);
   });
+
+  testWidgets('Profil hanya memuat kartu Tentang, tanpa Preferensi dan Server', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider(
+            create: (_) => PlayerProvider(
+              repository: ScoutingRepository(
+                service: _FixedSummaryService(
+                  const PlayerSummary(totalPlayers: 1999, leagueCount: 7),
+                ),
+              ),
+            ),
+          ),
+          ChangeNotifierProvider(create: (_) => ShortlistProvider()),
+        ],
+        child: const MaterialApp(home: ProfileScreen(embedded: false)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tentang'), findsOneWidget);
+    expect(find.text('Preferensi'), findsNothing);
+    expect(find.text('Server'), findsNothing);
+    expect(find.text('Ganti alamat server'), findsNothing);
+    expect(find.text('Notifikasi pemain baru'), findsNothing);
+  });
+
+  testWidgets('Jumlah pemain di Profil diambil dari ringkasan dataset', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    // Daftar yang sudah termuat sengaja kosong; angka harus tetap 1999.
+    final provider = PlayerProvider(
+      repository: ScoutingRepository(
+        service: _FixedSummaryService(
+          const PlayerSummary(totalPlayers: 1999, leagueCount: 7),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<PlayerProvider>.value(value: provider),
+          ChangeNotifierProvider(create: (_) => ShortlistProvider()),
+        ],
+        child: const MaterialApp(home: ProfileScreen(embedded: false)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('1999'), findsOneWidget);
+    expect(find.text('7'), findsOneWidget);
+    expect(find.text('0'), findsOneWidget, reason: 'Hanya Pantauan yang kosong');
+  });
+}
+
+/// Layanan contoh yang melaporkan ringkasan dataset tertentu.
+class _FixedSummaryService extends MockScoutingService {
+  _FixedSummaryService(this._summary);
+
+  final PlayerSummary _summary;
+
+  @override
+  Future<PlayerSummary> fetchSummary() async => _summary;
 }
