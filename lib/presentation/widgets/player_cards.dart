@@ -85,18 +85,21 @@ class PlayerResultTile extends StatelessWidget {
                   style: AppTypography.bodySm(color: AppColors.sageSoft),
                 ),
                 const SizedBox(height: 6),
-                Row(
+                // Wrap, bukan Row: badge tren bisa turun baris saat layar
+                // sempit sehingga tidak pernah memicu overflow horizontal.
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
                       '${player.age} th',
                       style: AppTypography.bodySm(color: AppColors.sage),
                     ),
-                    const SizedBox(width: 8),
                     Text(
                       player.marketValueLabel,
                       style: AppTypography.titleMd().copyWith(fontSize: 14),
                     ),
-                    const SizedBox(width: 8),
                     TrendBadge(percent: player.trendPercent),
                   ],
                 ),
@@ -240,22 +243,33 @@ class TrendBadge extends StatelessWidget {
         color: positive ? AppColors.lime : AppColors.errorContainer,
         borderRadius: AppRadius.pillBorder,
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            positive ? Icons.trending_up : Icons.trending_down,
-            size: 13,
-            color: positive ? AppColors.onAccent : AppColors.error,
-          ),
-          const SizedBox(width: 3),
-          Text(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final label = Text(
             '${positive ? '+' : ''}${percent.toStringAsFixed(0)}%',
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.ellipsis,
             style: AppTypography.labelMd(
               color: positive ? AppColors.onAccent : AppColors.error,
             ),
-          ),
-        ],
+          );
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                positive ? Icons.trending_up : Icons.trending_down,
+                size: 13,
+                color: positive ? AppColors.onAccent : AppColors.error,
+              ),
+              const SizedBox(width: 3),
+              // Flexible hanya saat lebar dibatasi (mis. di dalam Wrap kartu
+              // hasil pencarian). Di dalam Row biasa lebar tak terhingga,
+              // dan Flexible pada sumbu tak terbatas justru error.
+              if (constraints.hasBoundedWidth) Flexible(child: label) else label,
+            ],
+          );
+        },
       ),
     );
   }
