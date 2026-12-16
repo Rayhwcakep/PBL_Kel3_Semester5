@@ -24,6 +24,10 @@ class PlayerAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final bg = background ?? AppColors.primaryFixed;
     final hasImage = player.imageUrl != null && player.imageUrl!.isNotEmpty;
+    // Dekode foto sesuai ukuran tampil (px fisik) supaya daftar panjang tidak
+    // menghabiskan memori/CPU untuk gambar beresolusi tinggi.
+    final cacheWidth =
+        (size * MediaQuery.devicePixelRatioOf(context)).round();
 
     return SizedBox(
       width: size,
@@ -41,10 +45,28 @@ class PlayerAvatar extends StatelessWidget {
             ),
             clipBehavior: Clip.antiAlias,
             child: hasImage
-                ? Image.network(
-                    player.imageUrl!,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => _initials(),
+                // Inisial tetap tampil selama foto diunduh (jaringan lambat),
+                // lalu foto memudar menutupinya. Tidak ada lagi lingkaran
+                // kosong tanpa identitas pemain.
+                ? Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      _initials(),
+                      Image.network(
+                        player.imageUrl!,
+                        fit: BoxFit.cover,
+                        cacheWidth: cacheWidth,
+                        frameBuilder: (context, child, frame, wasSync) {
+                          if (wasSync) return child;
+                          return AnimatedOpacity(
+                            opacity: frame == null ? 0 : 1,
+                            duration: const Duration(milliseconds: 200),
+                            child: child,
+                          );
+                        },
+                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                      ),
+                    ],
                   )
                 : _initials(),
           ),
