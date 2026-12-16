@@ -138,6 +138,56 @@ def test_players_limit_besar_untuk_seluruh_dataset(client: TestClient):
     assert body["total"] == 1999
 
 
+def test_sort_rating_mengurutkan_seluruh_dataset(client: TestClient):
+    all_players = client.get(f"{PREFIX}/players", params={"limit": 2000}).json()["players"]
+    expected = sorted(all_players, key=lambda p: p["rating"] or 0, reverse=True)[:5]
+
+    top = client.get(
+        f"{PREFIX}/players", params={"sort": "rating", "order": "desc", "limit": 5}
+    ).json()["players"]
+
+    # Peringkat dihitung sebelum halaman dipotong, bukan dari lima kebetulan.
+    assert [p["id"] for p in top] == [p["id"] for p in expected]
+    ratings = [p["rating"] for p in top]
+    assert ratings == sorted(ratings, reverse=True)
+
+
+def test_peringkat_beranda_per_kelompok_posisi(client: TestClient):
+    for group in ("FW", "MF", "DF", "GK"):
+        body = client.get(
+            f"{PREFIX}/players",
+            params={
+                "position_group": group,
+                "sort": "rating",
+                "order": "desc",
+                "limit": 5,
+            },
+        ).json()
+
+        assert body["count"] == 5, f"Kelompok {group} tidak punya 5 pemain"
+        players = body["players"]
+        assert all(p["position_group"] == group for p in players)
+        ratings = [p["rating"] for p in players]
+        assert ratings == sorted(ratings, reverse=True)
+
+
+def test_wonderkid_u21_peringkat_teratas(client: TestClient):
+    body = client.get(
+        f"{PREFIX}/players",
+        params={"max_age": 21, "sort": "rating", "order": "desc", "limit": 5},
+    ).json()
+
+    assert body["count"] == 5
+    assert all(p["age"] <= 21 for p in body["players"])
+    ratings = [p["rating"] for p in body["players"]]
+    assert ratings == sorted(ratings, reverse=True)
+
+
+def test_kelompok_posisi_tidak_dikenal_ditolak(client: TestClient):
+    response = client.get(f"{PREFIX}/players", params={"position_group": "XX"})
+    assert response.status_code == 400
+
+
 def test_meta_summary_sama_dengan_dataset(client: TestClient):
     body = client.get(f"{PREFIX}/meta/summary").json()
 

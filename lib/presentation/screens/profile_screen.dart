@@ -275,6 +275,8 @@ class _ServerCardState extends State<_ServerCard> {
       await AppConfig.setBaseUrl(value);
       if (!mounted) return;
       context.read<PlayerProvider>().loadPlayers();
+      // Peringkat beranda ikut diambil ulang dari server baru.
+      context.read<PlayerProvider>().loadRanking();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Alamat server diganti ke ${AppConfig.baseUrl}')),
       );
@@ -295,6 +297,7 @@ class _ServerCardState extends State<_ServerCard> {
       await AppConfig.resetBaseUrl();
       if (!mounted) return;
       context.read<PlayerProvider>().loadPlayers();
+      context.read<PlayerProvider>().loadRanking();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Alamat server dikembalikan ke bawaan')),
       );

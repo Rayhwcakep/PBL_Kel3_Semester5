@@ -74,6 +74,10 @@ class MockScoutingService implements ScoutingService {
         final labels = playerPositionMatches[filter.position];
         if (labels == null || !labels.contains(player.position)) return false;
       }
+      if (filter.positionGroup != null &&
+          player.positionGroup != filter.positionGroup) {
+        return false;
+      }
       if (filter.league != null &&
           !player.league.toLowerCase().contains(filter.league!.toLowerCase())) {
         return false;
@@ -92,6 +96,14 @@ class MockScoutingService implements ScoutingService {
       }
       return true;
     }).toList();
+
+    // Sama seperti backend: pengurutan dikerjakan sebelum halaman dipotong.
+    if (filter.sort == 'rating') {
+      items.sort((a, b) {
+        final result = a.rating.compareTo(b.rating);
+        return filter.order == 'asc' ? result : -result;
+      });
+    }
 
     final offset = filter.offset ?? 0;
     if (offset > 0) {

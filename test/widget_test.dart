@@ -81,7 +81,7 @@ void main() {
     // beri waktu agar permintaan tiruan selesai sebelum diperiksa.
     await tester.pump(const Duration(seconds: 1));
 
-    final expected = playerProvider.wonderkids();
+    final expected = playerProvider.wonderkids;
     expect(expected, isNotEmpty);
     expect(find.text('U-21'), findsNWidgets(expected.length));
     expect(find.text('Database'), findsNothing);

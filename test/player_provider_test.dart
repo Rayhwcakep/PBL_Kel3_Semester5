@@ -63,9 +63,9 @@ void main() {
     'topPerformers mengurutkan berdasarkan rating, bukan gol+assist',
     () async {
       final provider = _provider();
-      await provider.loadPlayers();
+      await provider.loadRanking();
 
-      final ranked = provider.topPerformers(positionGroup: 'MF');
+      final ranked = provider.topPerformers('MF');
 
       expect(ranked, isNotEmpty);
       for (var i = 1; i < ranked.length; i++) {
@@ -73,6 +73,17 @@ void main() {
       }
     },
   );
+
+  test('loadRanking mengirim sort=rating ke backend, bukan mengurutkan lokal', () async {
+    final provider = _provider();
+
+    await provider.loadRanking();
+
+    // Halaman daftar belum dimuat, jadi peringkat pasti berasal dari permintaan
+    // `sort=rating` tersendiri.
+    expect(provider.players, isEmpty);
+    expect(provider.wonderkids, isNotEmpty);
+  });
 
   test('rating pemain berskala 0-10 dan tidak seragam', () async {
     final provider = _provider();

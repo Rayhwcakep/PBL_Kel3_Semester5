@@ -64,7 +64,7 @@ void main() {
       tester.element(find.byType(ScoutApp)),
       listen: false,
     );
-    final expected = provider.wonderkids();
+    final expected = provider.wonderkids;
     expect(expected, isNotEmpty);
     expect(expected.length, lessThanOrEqualTo(5));
     expect(find.text('U-21'), findsNWidgets(expected.length));
@@ -120,10 +120,9 @@ void main() {
       ),
     );
 
-    await provider.loadPlayers();
+    await provider.loadRanking();
 
-    final wonderkids = provider.wonderkids();
-
+    final wonderkids = provider.wonderkids;
     expect(wonderkids, isNotEmpty);
     expect(wonderkids.length, lessThanOrEqualTo(5));
     expect(wonderkids.every((p) => p.age <= 21), isTrue);
@@ -135,18 +134,50 @@ void main() {
     }
   });
 
-  test('wonderkids menghormati batas umur dan jumlah', () async {
+  test('loadRanking mengisi Pemain Terbaik untuk tiap kelompok posisi', () async {
     final provider = PlayerProvider(
       repository: ScoutingRepository(
         service: MockScoutingService(latency: Duration.zero),
       ),
     );
 
+    await provider.loadRanking();
+
+    // Data contoh hanya memuat pemain lapangan, jadi kiper diperiksa terpisah.
+    for (final group in const ['FW', 'MF', 'DF']) {
+      final ranked = provider.topPerformers(group);
+      expect(ranked, isNotEmpty, reason: 'Kelompok $group kosong');
+      expect(ranked.every((p) => p.positionGroup == group), isTrue);
+      for (var i = 1; i < ranked.length; i++) {
+        expect(
+          ranked[i - 1].rating,
+          greaterThanOrEqualTo(ranked[i].rating),
+        );
+      }
+    }
+
+    // Kelompok tanpa pemain cukup kosong, bukan melempar error.
+    expect(provider.topPerformers('GK'), isEmpty);
+  });
+
+  test('peringkat tidak berubah saat halaman berikutnya masuk', () async {
+    final provider = PlayerProvider(
+      repository: ScoutingRepository(
+        service: MockScoutingService(latency: Duration.zero),
+      ),
+      // Halaman pertama hanya 3 pemain: peringkat harus tetap dari seluruh
+      // dataset, bukan dari yang sudah dimuat.
+      pageSize: 3,
+    );
+
     await provider.loadPlayers();
+    await provider.loadRanking();
+    final before = provider.topPerformers('FW').map((p) => p.id).toList();
+    final wonderkidsBefore = provider.wonderkids.map((p) => p.id).toList();
 
-    final limited = provider.wonderkids(maxAge: 19, limit: 3);
+    await provider.loadMore();
 
-    expect(limited.length, lessThanOrEqualTo(3));
-    expect(limited.every((p) => p.age <= 19), isTrue);
+    expect(provider.topPerformers('FW').map((p) => p.id).toList(), before);
+    expect(provider.wonderkids.map((p) => p.id).toList(), wonderkidsBefore);
   });
 }

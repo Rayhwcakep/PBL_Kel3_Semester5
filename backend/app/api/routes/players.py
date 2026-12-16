@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from fastapi import APIRouter, HTTPException, Query
 
 from app.schemas.player import PlayerDetailOut, PlayerOut, PlayersResponse
@@ -18,6 +20,9 @@ DEFAULT_PAGE_SIZE = 300
 #: Batas atas `limit`. Dipakai layar yang memang butuh seluruh dataset
 #: (mis. filter Discover), bukan pemuatan awal beranda.
 MAX_PAGE_SIZE = 2000
+
+#: Kelompok posisi kasar yang tersedia pada dataset (`position_group`).
+_POSITION_GROUPS = ("GK", "DF", "MF", "FW")
 
 # Label `position` dataset (Transfermarkt) yang masuk ke tiap kode posisi.
 # Harus sama dengan `playerPositionMatches` di `lib/data/models/player_query.dart`.
@@ -46,6 +51,21 @@ def list_players(
         description="Kode posisi spesifik, mis. 'CF', 'ST', 'RW', 'RM'.",
     ),
     league: str | None = Query(None, description="Cocokkan sebagian nama liga."),
+    position_group: str | None = Query(
+        None,
+        description="Kelompok posisi: 'GK', 'DF', 'MF', atau 'FW'.",
+    ),
+    sort: Literal["rating"] | None = Query(
+        None,
+        description=(
+            "Kolom pengurutan. 'rating' mengurutkan seluruh dataset lebih dulu "
+            "sebelum dipotong, jadi peringkat tidak bergantung pada halaman."
+        ),
+    ),
+    order: Literal["asc", "desc"] = Query(
+        "desc",
+        description="Arah pengurutan saat `sort` diisi.",
+    ),
     max_age: int | None = Query(None, ge=15, le=45),
     min_age: int | None = Query(None, ge=15, le=45),
     max_value_eur: float | None = Query(None, ge=0),
@@ -91,6 +111,21 @@ def list_players(
     if league:
         needle = league.lower()
         items = [player for player in items if needle in (player.get("league") or "").lower()]
+    if position_group:
+        group = position_group.upper()
+        if group not in _POSITION_GROUPS:
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    f"Kelompok posisi '{position_group}' tidak dikenal. "
+                    f"Pilihan: {list(_POSITION_GROUPS)}"
+                ),
+            )
+        items = [
+            player
+            for player in items
+            if (player.get("position_group") or "").upper() == group
+        ]
     if max_age is not None:
         items = [player for player in items if (player.get("age") or 0) <= max_age]
     if min_age is not None:
@@ -111,6 +146,14 @@ def list_players(
         ]
 
     total = len(items)
+    if sort == "rating":
+        # Urutkan setelah filter dan sebelum dipotong: peringkat di beranda
+        # harus sama berapa pun `limit` yang diminta.
+        items = sorted(
+            items,
+            key=lambda player: player.get("rating") or 0,
+            reverse=(order == "desc"),
+        )
     page = items[offset : offset + limit]
     return PlayersResponse(
         total=total,

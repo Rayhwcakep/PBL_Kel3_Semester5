@@ -49,8 +49,12 @@ class _DashboardScreenState extends State<DashboardScreen>
     )..forward();
     _scrollController.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final provider = context.read<PlayerProvider>();
       if (provider.players.isEmpty) provider.loadPlayers();
+      // Peringkat dihitung backend atas seluruh dataset, jadi diambil terpisah
+      // dari halaman pertama daftar pemain.
+      if (provider.wonderkids.isEmpty) provider.loadRanking();
     });
   }
 
@@ -73,7 +77,11 @@ class _DashboardScreenState extends State<DashboardScreen>
     context.read<PlayerProvider>().loadMore();
   }
 
-  Future<void> _refresh() => context.read<PlayerProvider>().loadPlayers();
+  Future<void> _refresh() async {
+    final provider = context.read<PlayerProvider>();
+    // Peringkat ikut dimuat ulang supaya angkanya tidak tertinggal dari daftar.
+    await Future.wait([provider.loadPlayers(), provider.loadRanking()]);
+  }
 
   /// Membungkus bagian beranda dengan animasi muncul (fade + naik halus).
   Widget _reveal(Widget child, double start, double end) {
@@ -216,7 +224,10 @@ class _DashboardScreenState extends State<DashboardScreen>
                 if (!failedWithoutData) ...[
                   const SizedBox(height: AppSpacing.lg),
                   _reveal(
-                    _WonderkidSection(players: players.wonderkids()),
+                    _WonderkidSection(
+                      players: players.wonderkids,
+                      loading: players.isRankingLoading,
+                    ),
                     0.3,
                     0.76,
                   ),
@@ -499,13 +510,7 @@ class _QuickActions extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SectionHeader(
-            title: 'Aksi Cepat',
-            trailing: const MetricBadge(
-              label: 'Berbasis Model',
-              icon: Icons.auto_awesome,
-            ),
-          ),
+          const SectionHeader(title: 'Aksi Cepat'),
           const SizedBox(height: AppSpacing.sm),
           QuickActionCard(
             title: 'Cari Berdasarkan Taktik',
@@ -536,9 +541,12 @@ class _QuickActions extends StatelessWidget {
 
 /// Kartu "Wonderkid": lima pemain muda (U-21) dengan rating tertinggi.
 class _WonderkidSection extends StatefulWidget {
-  const _WonderkidSection({required this.players});
+  const _WonderkidSection({required this.players, required this.loading});
 
   final List<Player> players;
+
+  /// `true` selama peringkat masih diambil dari backend.
+  final bool loading;
 
   @override
   State<_WonderkidSection> createState() => _WonderkidSectionState();
@@ -615,7 +623,9 @@ class _WonderkidSectionState extends State<_WonderkidSection>
           ScoutCard(
             child: players.isEmpty
                 ? Text(
-                    'Belum ada data wonderkid',
+                    widget.loading
+                        ? 'Memuat peringkat...'
+                        : 'Belum ada data wonderkid',
                     style: AppTypography.bodySm(),
                   )
                 : Column(
@@ -738,7 +748,7 @@ class _TopPerformers extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ranked = players.topPerformers(positionGroup: positionGroup);
+    final ranked = players.topPerformers(positionGroup);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.margin),
@@ -771,7 +781,9 @@ class _TopPerformers extends StatelessWidget {
           ScoutCard(
             child: ranked.isEmpty
                 ? Text(
-                    'Belum ada data pemain untuk posisi ini.',
+                    players.isRankingLoading
+                        ? 'Memuat peringkat...'
+                        : 'Belum ada data pemain untuk posisi ini.',
                     style: AppTypography.bodySm(),
                   )
                 : Column(
