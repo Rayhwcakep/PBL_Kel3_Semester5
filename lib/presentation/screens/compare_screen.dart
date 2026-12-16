@@ -55,7 +55,7 @@ class CompareScreen extends StatelessWidget {
               ),
               child: ScreenHeader(
                 title: 'Compare',
-                brand: 'Scoutify Pro',
+                brand: 'Scoutify',
                 actions: [
                   if (compare.isReady)
                     TextButton.icon(

@@ -231,7 +231,6 @@ class _FindByTacticScreenState extends State<FindByTacticScreen> {
         title: 'Tactical Archetype',
         subtitle:
             'Peran yang wajar untuk posisi ${tacticPositionGroupLabels[_positionGroup] ?? _positionGroup}',
-        trailing: MetricBadge(label: '${options.length} Presets'),
       ),
       const SizedBox(height: AppSpacing.sm),
       if (options.isEmpty)
